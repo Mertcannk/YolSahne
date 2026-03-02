@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>YolSahne — Tam Önizleme</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --t:#2dd4bf;--t2:#14b8a6;--t3:#0d9488;
+  --bg:#060e0e;--c:#0d1e1e;--c2:#102424;
+  --b:rgba(45,212,191,.15);--b2:rgba(45,212,191,.26);
+  --tx:#e0f2f1;--mu:#6ab3ab;--gl:rgba(45,212,191,.28);
+  --ok:#22c55e;--dn:#ef4444;--wn:#f59e0b;
+  --gold:#ffd700;--silver:#c0c0c0;--bronze:#cd7f32;
+}
+body{font-family:'DM Sans',sans-serif;background:#020a0a;color:var(--tx);min-height:100vh;}
+
+/* PAGE */
+.page-hero{text-align:center;padding:40px 20px 24px;}
+.page-hero::before{content:'';position:fixed;inset:0;background:radial-gradient(ellipse 50% 40% at 70% 20%,rgba(45,212,191,.07),transparent),radial-gradient(ellipse 40% 35% at 20% 75%,rgba(20,184,166,.05),transparent);pointer-events:none;}
+.page-title{font-family:'Playfair Display',serif;font-size:clamp(22px,5vw,40px);font-weight:700;background:linear-gradient(135deg,var(--t),var(--t2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px;}
+.page-sub{font-size:12px;color:var(--mu);margin-bottom:20px;line-height:1.7;}
+.page-stats{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin-bottom:26px;}
+.ps{text-align:center;}
+.ps-v{font-size:18px;font-weight:800;color:var(--t);}
+.ps-l{font-size:9px;color:var(--mu);}
+
+/* NAV */
+.nav{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:0 16px 22px;}
+.nb{padding:7px 12px;border:1px solid var(--b);border-radius:10px;background:var(--c);color:var(--mu);font-family:'DM Sans',sans-serif;font-size:10px;font-weight:700;cursor:pointer;transition:all .18s;white-space:nowrap;}
+.nb:hover{border-color:var(--b2);color:var(--tx);}
+.nb.on{background:linear-gradient(135deg,var(--t),var(--t2));border-color:transparent;color:#fff;box-shadow:0 3px 12px var(--gl);}
+
+/* PHONE */
+.stage{display:flex;justify-content:center;padding:0 16px 70px;}
+.phone{width:320px;min-height:693px;background:var(--bg);border-radius:48px;border:2.5px solid rgba(45,212,191,.16);box-shadow:0 0 0 6px rgba(0,0,0,.9),0 0 0 8px rgba(45,212,191,.04),0 40px 80px rgba(0,0,0,.7);position:relative;overflow:hidden;display:flex;flex-direction:column;}
+.notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:110px;height:28px;background:#000;border-radius:0 0 18px 18px;z-index:100;}
+.ncam{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:8px;height:8px;background:#1a1a1a;border-radius:50%;z-index:101;}
+
+/* SCREENS */
+.sc{display:none;flex-direction:column;flex:1;overflow:hidden;}
+.sc.on{display:flex;}
+.ps2{flex:1;overflow-y:auto;}
+.ps2::-webkit-scrollbar{width:2px;}
+.ps2::-webkit-scrollbar-thumb{background:var(--b);}
+
+/* BOTTOM NAV */
+.bnav{display:flex;border-top:1px solid var(--b);background:var(--bg);padding:8px 0 22px;flex-shrink:0;}
+.nbt{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;padding:3px 0;}
+.nic{font-size:19px;}
+.nlb{font-size:7px;font-weight:700;color:var(--mu);}
+.nbt.on .nlb{color:var(--t);}
+
+/* SHARED */
+.sc-hdr{display:flex;align-items:center;gap:10px;padding:36px 16px 12px;border-bottom:1px solid var(--b);flex-shrink:0;}
+.sc-hdr h2{flex:1;font-family:'Playfair Display',serif;font-size:19px;font-weight:700;color:var(--tx);}
+.back-btn{font-size:18px;color:var(--t);background:none;border:none;cursor:pointer;}
+.card{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:13px;}
+.btn-prim{padding:12px;background:linear-gradient(135deg,var(--t),var(--t2));border:none;border-radius:13px;color:#fff;font-size:13px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;box-shadow:0 4px 14px var(--gl);}
+.tag{padding:2px 8px;border-radius:7px;font-size:8px;font-weight:700;}
+
+/* ══════════════════════════════
+   SPLASH
+══════════════════════════════ */
+.splash-sc{background:radial-gradient(ellipse at 50% 40%,#0a2020,#060e0e);align-items:center;justify-content:center;gap:16px;}
+.spl-glow{position:absolute;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(45,212,191,.15),transparent 70%);animation:gpulse 2.5s ease-in-out infinite;}
+@keyframes gpulse{0%,100%{transform:scale(1);opacity:.7;}50%{transform:scale(1.15);opacity:1;}}
+.spl-icon{width:88px;height:88px;border-radius:26px;background:linear-gradient(135deg,rgba(45,212,191,.15),rgba(20,184,166,.08));border:2px solid rgba(45,212,191,.25);display:flex;align-items:center;justify-content:center;font-size:38px;box-shadow:0 0 40px rgba(45,212,191,.25);animation:scIn .9s cubic-bezier(.34,1.56,.64,1);}
+@keyframes scIn{from{transform:scale(.4);opacity:0;}to{transform:scale(1);opacity:1;}}
+.spl-title{font-family:'Playfair Display',serif;font-size:38px;font-weight:700;background:linear-gradient(135deg,var(--t),var(--t2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.spl-sub{font-size:11px;color:var(--mu);letter-spacing:2px;text-transform:uppercase;}
+.spl-bar-bg{width:160px;height:4px;background:rgba(45,212,191,.12);border-radius:2px;overflow:hidden;}
+.spl-bar{height:100%;background:linear-gradient(90deg,var(--t),var(--t2));border-radius:2px;animation:ldg 2s ease-in-out infinite;}
+@keyframes ldg{0%{width:0%;}80%{width:100%;}100%{width:100%;}}
+
+/* ══════════════════════════════
+   WELCOME
+══════════════════════════════ */
+.welcome-sc{background:linear-gradient(160deg,#060e0e,#0a1818);align-items:center;justify-content:space-between;padding:88px 26px 28px;position:relative;}
+.wg1{position:absolute;top:-60px;right:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(45,212,191,.09),transparent 70%);animation:gpulse 3.5s ease-in-out infinite;}
+.wg2{position:absolute;bottom:80px;left:-70px;width:180px;height:180px;border-radius:50%;background:radial-gradient(circle,rgba(20,184,166,.06),transparent 70%);animation:gpulse 3.5s ease-in-out infinite .8s;}
+.w-icon{width:80px;height:80px;border-radius:24px;background:rgba(45,212,191,.1);border:1.5px solid rgba(45,212,191,.2);display:flex;align-items:center;justify-content:center;font-size:36px;box-shadow:0 0 36px rgba(45,212,191,.18);}
+.w-name{font-family:'Playfair Display',serif;font-size:36px;font-weight:700;background:linear-gradient(135deg,var(--t),var(--t2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.w-feat{display:flex;align-items:center;gap:10px;}
+.w-feat-ic{width:32px;height:32px;border-radius:9px;background:rgba(45,212,191,.09);border:1px solid rgba(45,212,191,.16);display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+
+/* ══════════════════════════════
+   AUTH
+══════════════════════════════ */
+.fld-wrap{display:flex;align-items:center;background:var(--c2);border:1.5px solid var(--b);border-radius:12px;}
+.fld-wrap:focus-within{border-color:var(--t);}
+.fld-wrap input{flex:1;padding:11px 13px;background:transparent;border:none;outline:none;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:13px;}
+.fld-wrap input::placeholder{color:var(--mu);}
+.soc-btn{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:13px;border:1.5px solid var(--b2);background:var(--c);cursor:pointer;margin-bottom:8px;}
+
+/* ══════════════════════════════
+   HOME
+══════════════════════════════ */
+.home-hdr{position:absolute;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:36px 16px 10px;background:rgba(6,14,14,.92);backdrop-filter:blur(8px);}
+.hlogo{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;background:linear-gradient(135deg,var(--t),var(--t2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.hav{width:32px;height:32px;border-radius:10px;background:linear-gradient(135deg,var(--t),var(--t2));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;}
+.home-scroll{flex:1;overflow-y:auto;padding:88px 14px 80px;}
+.home-scroll::-webkit-scrollbar{display:none;}
+.qcard{background:rgba(45,212,191,.05);border:1px solid rgba(45,212,191,.13);border-radius:16px;padding:13px;margin-bottom:12px;position:relative;overflow:hidden;}
+.qcard::before{content:'❝';position:absolute;top:-10px;right:8px;font-size:52px;color:var(--t);opacity:.07;font-family:serif;}
+.stat-c{flex:1;background:var(--c);border:1px solid var(--b);border-radius:11px;padding:9px;position:relative;overflow:hidden;}
+.stat-c::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--t),var(--t2));opacity:.5;}
+.qa-c{flex:1;background:var(--c);border:1px solid var(--b);border-radius:12px;padding:10px;text-align:center;cursor:pointer;transition:transform .18s;}
+.qa-c:hover{transform:translateY(-2px);}
+.mus-c{flex-shrink:0;width:80px;background:var(--c);border:1px solid var(--b);border-radius:12px;padding:8px 5px;text-align:center;}
+.mus-flw{margin-top:5px;width:100%;padding:3px 0;background:rgba(45,212,191,.1);border:1px solid var(--b);border-radius:7px;font-size:8px;color:var(--t);font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;}
+.mus-flw.following{background:transparent;color:var(--mu);}
+
+/* ══════════════════════════════
+   FEED
+══════════════════════════════ */
+.post-av{width:36px;height:36px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex-shrink:0;}
+.post-audio{display:flex;align-items:center;gap:10px;background:var(--c2);border:1px solid var(--b);border-radius:11px;padding:9px 11px;margin-bottom:8px;}
+.pa-play{width:30px;height:30px;border-radius:15px;background:linear-gradient(135deg,var(--t),var(--t2));display:flex;align-items:center;justify-content:center;font-size:11px;cursor:pointer;flex-shrink:0;}
+.pa-bar{flex:1;height:4px;background:rgba(45,212,191,.15);border-radius:2px;}
+.pa-fill{width:35%;height:100%;background:linear-gradient(90deg,var(--t),var(--t2));border-radius:2px;}
+.pact{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--mu);cursor:pointer;background:none;border:none;font-family:'DM Sans',sans-serif;}
+.pact.liked{color:var(--dn);}
+
+/* ══════════════════════════════
+   METRONOME
+══════════════════════════════ */
+.bpm-num{font-family:'Playfair Display',serif;font-size:70px;font-weight:700;color:var(--t);line-height:1;text-shadow:0 0 40px rgba(45,212,191,.25);}
+/* pendulum */
+.pend-wrap{width:60px;height:72px;margin:10px auto 6px;position:relative;display:flex;align-items:flex-start;justify-content:center;}
+.pend-arm{width:3px;height:62px;background:linear-gradient(to bottom,var(--t),rgba(45,212,191,.15));border-radius:2px;transform-origin:top center;transition:transform .06s linear;}
+.pend-ball{position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);width:14px;height:14px;border-radius:7px;background:var(--t);box-shadow:0 0 12px rgba(45,212,191,.7);}
+.beat-dot{width:14px;height:14px;border-radius:7px;background:var(--b);border:1.5px solid var(--b2);transition:all .05s;}
+.beat-dot.active{background:var(--t);border-color:var(--t);box-shadow:0 0 10px rgba(45,212,191,.7);transform:scale(1.25);}
+.beat-dot.accent.active{background:var(--wn);border-color:var(--wn);box-shadow:0 0 12px rgba(245,158,11,.7);}
+.bpm-ctrl{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:10px;}
+.bpm-btn{width:40px;height:40px;border-radius:13px;background:var(--c);border:1.5px solid var(--b2);font-size:20px;color:var(--t);cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;font-weight:700;transition:transform .1s;}
+.bpm-btn:active{transform:scale(.88);}
+.slider-wrap{flex:1;height:6px;background:var(--c2);border-radius:3px;position:relative;cursor:pointer;}
+.slider-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--t),var(--t2));}
+.slider-thumb{position:absolute;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:9px;background:var(--t);border:2px solid #fff;cursor:grab;box-shadow:0 0 8px var(--gl);}
+.ts-btn{padding:6px 11px;border-radius:9px;background:var(--c);border:1.5px solid var(--b);font-size:11px;font-weight:700;color:var(--mu);cursor:pointer;transition:all .18s;}
+.ts-btn.on{background:rgba(45,212,191,.1);border-color:var(--t);color:var(--t);}
+.play-btn{width:66px;height:66px;border-radius:22px;background:linear-gradient(135deg,var(--t),var(--t2));border:none;cursor:pointer;font-size:24px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px var(--gl);transition:transform .15s;}
+.play-btn:hover{transform:scale(1.06);}
+.play-btn.playing{animation:pp .5s ease-in-out infinite alternate;}
+@keyframes pp{from{box-shadow:0 8px 24px var(--gl);}to{box-shadow:0 8px 36px rgba(45,212,191,.55);}}
+.tt-row{display:flex;justify-content:space-between;padding:7px 13px;border-bottom:1px solid var(--b);font-size:10px;}
+.tt-row:last-child{border-bottom:none;}
+.tt-row.act{background:rgba(45,212,191,.07);}
+.tap-btn{width:100%;padding:10px;background:var(--c);border:1.5px solid var(--b2);border-radius:12px;color:var(--t);font-size:12px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;margin-bottom:10px;}
+.tap-btn:active{background:rgba(45,212,191,.1);}
+
+/* ══════════════════════════════
+   TUNER
+══════════════════════════════ */
+.str-card{display:flex;align-items:center;gap:10px;background:var(--c);border:1px solid var(--b);border-radius:11px;padding:9px 12px;cursor:pointer;transition:all .18s;margin-bottom:6px;}
+.str-card.active{background:rgba(45,212,191,.08);border-color:var(--t);}
+.str-bar-bg{width:60px;height:3px;background:var(--c2);border-radius:2px;}
+.str-bar{height:100%;background:linear-gradient(90deg,var(--t),var(--t2));border-radius:2px;transition:width .3s;}
+.mic-btn{width:64px;height:64px;border-radius:22px;background:linear-gradient(135deg,var(--t),var(--t2));border:none;cursor:pointer;font-size:24px;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px var(--gl);transition:all .2s;}
+.mic-btn.listening{animation:mpulse 1s ease-in-out infinite alternate;}
+@keyframes mpulse{from{box-shadow:0 8px 24px var(--gl);}to{box-shadow:0 8px 40px rgba(45,212,191,.6),0 0 0 8px rgba(45,212,191,.1);}}
+.tsbar{height:6px;background:var(--c2);border-radius:3px;margin:0 16px 10px;position:relative;}
+.tsbar-c{position:absolute;top:0;left:50%;width:2px;height:100%;background:var(--b2);}
+.tsbar-f{position:absolute;top:0;height:100%;background:var(--ok);border-radius:3px;transition:all .12s;width:6px;left:calc(50% - 3px);}
+
+/* ══════════════════════════════
+   EXERCISES
+══════════════════════════════ */
+.ex-card{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:13px;margin-bottom:8px;cursor:pointer;transition:all .18s;position:relative;overflow:hidden;}
+.ex-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;}
+.ex-card.easy::before{background:var(--ok);}
+.ex-card.medium::before{background:var(--wn);}
+.ex-card.hard::before{background:var(--dn);}
+.ex-card.active-ex{border-color:var(--t);background:rgba(45,212,191,.04);}
+.ex-card:hover{transform:translateY(-1px);}
+.diff-easy{color:var(--ok);background:rgba(34,197,94,.12);}
+.diff-med{color:var(--wn);background:rgba(245,158,11,.12);}
+.diff-hard{color:var(--dn);background:rgba(239,68,68,.12);}
+.ex-prog{height:3px;background:var(--c2);border-radius:2px;margin-top:10px;overflow:hidden;}
+.ex-prog-f{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--t),var(--t2));}
+.ex-active{background:rgba(45,212,191,.05);border:1.5px solid rgba(45,212,191,.2);border-radius:15px;padding:13px;margin-bottom:13px;}
+.ex-notation{background:var(--c2);border:1px solid var(--b);border-radius:11px;padding:11px;text-align:center;font-family:'Playfair Display',serif;font-size:13px;letter-spacing:3px;color:var(--tx);margin-bottom:10px;}
+.ex-timer{font-family:'Playfair Display',serif;font-size:30px;font-weight:700;color:var(--t);text-align:center;margin-bottom:8px;}
+.ex-bpm-c{display:flex;align-items:center;gap:10px;}
+.ex-bpm-btn{width:28px;height:28px;border-radius:8px;background:var(--c2);border:1px solid var(--b);color:var(--t);font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;font-family:'DM Sans',sans-serif;}
+.ex-start{width:100%;padding:11px;background:linear-gradient(135deg,var(--t),var(--t2));border:none;border-radius:12px;color:#fff;font-size:13px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;box-shadow:0 4px 12px var(--gl);margin-top:10px;}
+.ex-start.stop{background:linear-gradient(135deg,var(--dn),#dc2626);}
+
+/* ══════════════════════════════
+   MESSAGES & PROFILE
+══════════════════════════════ */
+.conv-item{display:flex;align-items:center;gap:10px;padding:11px 15px;border-bottom:1px solid rgba(45,212,191,.07);cursor:pointer;transition:background .15s;}
+.conv-item:hover{background:rgba(45,212,191,.04);}
+.conv-av{width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex-shrink:0;}
+.conv-online{position:absolute;bottom:1px;right:1px;width:10px;height:10px;border-radius:5px;background:var(--ok);border:2px solid var(--bg);}
+.profile-cover{height:100px;background:linear-gradient(135deg,rgba(45,212,191,.15),rgba(20,184,166,.08));position:relative;border-bottom:1px solid var(--b);}
+.profile-av{width:72px;height:72px;border-radius:22px;background:linear-gradient(135deg,var(--t),var(--t2));border:3px solid var(--bg);position:absolute;bottom:-36px;left:18px;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;color:#fff;}
+.ptab{flex:1;text-align:center;padding:9px;font-size:11px;font-weight:700;color:var(--mu);cursor:pointer;border-bottom:2px solid transparent;}
+.ptab.on{color:var(--t);border-bottom-color:var(--t);}
+.grid-item{width:calc(33.333% - 2px);aspect-ratio:1;background:var(--c);display:flex;align-items:center;justify-content:center;font-size:22px;}
+
+/* ══════════════════════════════
+   AI COACH
+══════════════════════════════ */
+.coach-av{width:36px;height:36px;border-radius:18px;background:rgba(45,212,191,.1);border:1.5px solid rgba(45,212,191,.22);display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;box-shadow:0 0 12px rgba(45,212,191,.18);}
+.msg-row{display:flex;align-items:flex-end;gap:7px;}
+.msg-row.user{flex-direction:row-reverse;}
+.msg-avc{width:26px;height:26px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;}
+.msg-avc.ai{background:rgba(45,212,191,.1);border:1px solid rgba(45,212,191,.18);font-size:13px;}
+.msg-avc.user{background:linear-gradient(135deg,var(--t),var(--t2));font-weight:700;color:#fff;}
+.bubble{border-radius:15px;padding:8px 11px;font-size:11px;line-height:1.7;max-width:78%;}
+.bubble.ai{background:var(--c2);border:1px solid var(--b);color:var(--tx);}
+.bubble.user{background:linear-gradient(135deg,var(--t),var(--t2));color:#fff;}
+.sug-chip{padding:6px 10px;border-radius:11px;background:var(--c2);border:1px solid var(--b);font-size:9px;font-weight:600;color:var(--tx);cursor:pointer;white-space:nowrap;flex-shrink:0;transition:all .15s;}
+.sug-chip:hover{background:rgba(45,212,191,.1);border-color:var(--t);color:var(--t);}
+
+/* ══════════════════════════════
+   BADGES
+══════════════════════════════ */
+.xp-lv{width:48px;height:48px;border-radius:14px;background:rgba(45,212,191,.1);border:1.5px solid rgba(45,212,191,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 0 12px rgba(45,212,191,.18);}
+.xp-bar-bg{height:7px;background:var(--c2);border-radius:4px;overflow:hidden;border:1px solid var(--b);}
+.xp-bar-f{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--t),var(--t2));box-shadow:0 0 8px var(--gl);transition:width .7s ease;}
+.bdg-item{width:83px;padding:8px 5px;border-radius:12px;background:var(--c);border:1px solid var(--b);display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;position:relative;transition:all .18s;}
+.bdg-item.earned{box-shadow:0 0 12px var(--tier-glow,transparent);}
+.bdg-item:hover{transform:translateY(-2px);}
+.bdg-chk{position:absolute;top:5px;right:5px;width:13px;height:13px;border-radius:7px;background:var(--ok);display:none;align-items:center;justify-content:center;font-size:7px;color:#fff;font-weight:800;}
+.bdg-item.earned .bdg-chk{display:flex;}
+.bitab{flex:1;text-align:center;padding:9px;font-size:11px;font-weight:600;color:var(--mu);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;}
+.bitab.on{color:var(--t);border-bottom-color:var(--t);}
+.lb-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;margin-bottom:3px;}
+.lb-row.me{background:rgba(45,212,191,.07);border:1px solid rgba(45,212,191,.13);}
+
+/* SETTINGS */
+.sett-tog{width:38px;height:22px;border-radius:11px;background:var(--c2);border:1px solid var(--b);position:relative;cursor:pointer;transition:background .2s,border-color .2s;flex-shrink:0;}
+.sett-tog::after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:7px;background:var(--mu);transition:transform .2s,background .2s;}
+.sett-tog.on{background:rgba(45,212,191,.18);border-color:var(--t);}
+.sett-tog.on::after{transform:translateX(16px);background:var(--t);}
+.tdot{width:20px;height:20px;border-radius:10px;cursor:pointer;border:2px solid transparent;transition:all .18s;opacity:.6;}
+.tdot.on{border-color:#fff;opacity:1;box-shadow:0 0 8px currentColor;}
+
+/* EAR TRAINING */
+.et-play-btn{width:90px;height:90px;border-radius:28px;background:linear-gradient(135deg,var(--t),var(--t2));border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0 auto;box-shadow:0 8px 28px var(--gl);transition:transform .15s;}
+.et-play-btn:hover{transform:scale(1.06);}
+.et-play-btn.playing{animation:etPulse .5s ease-in-out infinite alternate;}
+@keyframes etPulse{from{box-shadow:0 8px 28px var(--gl);}to{box-shadow:0 8px 44px rgba(45,212,191,.65);}}
+.et-choice{padding:12px 8px;background:var(--c);border:1.5px solid var(--b);border-radius:13px;color:var(--tx);font-size:13px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .18s;text-align:center;}
+.et-choice:hover{border-color:var(--b2);background:rgba(45,212,191,.05);}
+.et-choice.correct{background:rgba(34,197,94,.15);border-color:var(--ok);color:var(--ok);}
+.et-choice.wrong{background:rgba(239,68,68,.12);border-color:var(--dn);color:var(--dn);}
+.et-choice:disabled{cursor:not-allowed;}
+
+/* QUESTS */
+.quest-card{background:var(--c);border:1px solid var(--b);border-radius:16px;padding:14px;position:relative;overflow:hidden;transition:border-color .3s;}
+.quest-card.done{border-color:rgba(34,197,94,.35);background:rgba(34,197,94,.04);}
+.quest-card::before{content:'';position:absolute;top:0;left:0;width:3px;height:100%;background:var(--t);}
+.quest-card.done::before{background:var(--ok);}
+.quest-xp{font-size:9px;font-weight:800;padding:3px 8px;border-radius:8px;background:rgba(245,158,11,.12);color:var(--wn);border:1px solid rgba(245,158,11,.2);}
+.quest-check{width:22px;height:22px;border-radius:11px;background:var(--ok);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.quest-circle{width:22px;height:22px;border-radius:11px;border:2px solid var(--b2);flex-shrink:0;}
+
+/* RADAR */
+.radar-card{background:var(--c);border:1px solid var(--b);border-radius:16px;padding:14px;margin-bottom:10px;position:relative;}
+.radar-tag{font-size:9px;font-weight:700;padding:3px 8px;background:rgba(45,212,191,.08);color:var(--t);border:1px solid var(--b);border-radius:8px;}
+.radar-btn-prim{flex:1;padding:9px;background:rgba(45,212,191,.1);border:1.5px solid var(--b2);border-radius:11px;color:var(--t);font-size:11px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .18s;}
+.radar-btn-sec{flex:1;padding:9px;background:var(--c2);border:1.5px solid var(--b);border-radius:11px;color:var(--mu);font-size:11px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;}
+.radar-fab{position:sticky;bottom:14px;left:50%;transform:translateX(-50%);display:block;margin:14px auto 0;padding:11px 22px;background:linear-gradient(135deg,var(--t),var(--t2));border:none;border-radius:25px;color:#fff;font-size:13px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;box-shadow:0 6px 20px var(--gl);}
+
+/* ONBOARDING */
+.ob-dot{width:8px;height:8px;border-radius:4px;background:var(--b2);transition:all .3s;}
+.ob-dot.on{width:22px;background:var(--t);box-shadow:0 0 8px var(--gl);}
+.ob-step{display:none;flex-direction:column;padding:20px 18px 16px;height:100%;overflow-y:auto;}
+.ob-step.on{display:flex;}
+.ob-inst-card{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;background:var(--c);border:1.5px solid var(--b);border-radius:16px;cursor:pointer;transition:all .2s;position:relative;}
+.ob-inst-card.on{border-color:var(--t);background:rgba(45,212,191,.08);box-shadow:0 0 16px rgba(45,212,191,.15);}
+.ob-inst-check{position:absolute;top:6px;right:6px;width:16px;height:16px;border-radius:8px;background:var(--t);color:#fff;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;}
+.ob-inst-card.on .ob-inst-check{opacity:1;}
+.ob-level-card{display:flex;align-items:center;gap:12px;padding:14px;background:var(--c);border:1.5px solid var(--b);border-radius:16px;cursor:pointer;transition:all .2s;position:relative;}
+.ob-level-card.on{border-color:var(--t);background:rgba(45,212,191,.08);}
+.ob-level-check{width:20px;height:20px;border-radius:10px;border:2px solid var(--b2);display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;transition:all .2s;flex-shrink:0;}
+.ob-level-card.on .ob-level-check{background:var(--t);border-color:var(--t);}
+.ob-goal-card{padding:12px 14px;background:var(--c);border:1.5px solid var(--b);border-radius:14px;cursor:pointer;transition:all .2s;}
+.ob-goal-card.on{border-color:var(--t);background:rgba(45,212,191,.08);}
+
+/* PWA INSTALL BANNER */
+.pwa-banner{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:320px;background:var(--c);border:1.5px solid var(--b2);border-radius:20px 20px 0 0;padding:14px 16px 24px;box-shadow:0 -8px 32px rgba(0,0,0,.5);z-index:9999;display:none;}
+.pwa-banner.show{display:block;animation:slideUp .35s cubic-bezier(.34,1.56,.64,1);}
+@keyframes slideUp{from{transform:translateX(-50%) translateY(100%);}to{transform:translateX(-50%) translateY(0);}}
+
+/* PRACTICE TRACKER */
+@keyframes prPulseAnim{0%,100%{opacity:0;transform:scale(1);}50%{opacity:.4;transform:scale(1.015);}}
+.pr-running #prPulse{animation:prPulseAnim 1.4s ease-in-out infinite;}
+.pr-running #prPlayBtn{background:linear-gradient(135deg,var(--dn),#dc2626);}
+.pr-bar{border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--t),var(--t2));min-height:3px;flex:1;transition:height .4s;position:relative;cursor:default;}
+.pr-bar.today{background:linear-gradient(180deg,var(--wn),#d97706);box-shadow:0 0 8px rgba(245,158,11,.4);}
+.pr-bar:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);background:#0d1e1e;color:var(--tx);font-size:8px;padding:3px 6px;border-radius:5px;white-space:nowrap;border:1px solid var(--b);pointer-events:none;}
+.pr-inst-row{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.pr-hist-item{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--b);}
+.pr-hist-item:last-child{border-bottom:none;}
+</style>
+</head>
+<body>
+
+<div class="page-hero">
+  <div class="page-title">Yol<em style="font-style:italic;font-weight:400">Sahne</em></div>
+  <div class="page-sub">Gerçek Web Audio metronom · Mikrofon akort aleti · Alıştırmalar · AI Koç · 12 ekran</div>
+  <div class="page-stats">
+    <div class="ps"><div class="ps-v">12</div><div class="ps-l">Ekran</div></div>
+    <div class="ps"><div class="ps-v">🎵</div><div class="ps-l">Gerçek Ses</div></div>
+    <div class="ps"><div class="ps-v">🎙️</div><div class="ps-l">Mikrofon</div></div>
+    <div class="ps"><div class="ps-v">25</div><div class="ps-l">Rozet</div></div>
+    <div class="ps"><div class="ps-v">🤖</div><div class="ps-l">AI Koç</div></div>
+  </div>
+</div>
+
+<div class="nav">
+  <button class="nb on" onclick="go('splash',this)">✨ Splash</button>
+  <button class="nb" onclick="go('welcome',this)">👋 Welcome</button>
+  <button class="nb" onclick="go('login',this)">🔐 Giriş</button>
+  <button class="nb" onclick="go('home',this)">🏠 Home</button>
+  <button class="nb" onclick="go('feed',this)">🔭 Feed</button>
+  <button class="nb" onclick="go('metro',this)">🎵 Metronom</button>
+  <button class="nb" onclick="go('tuner',this)">🎸 Tuner</button>
+  <button class="nb" onclick="go('exercises',this)">📚 Alıştırmalar</button>
+  <button class="nb" onclick="go('messages',this)">💬 Mesajlar</button>
+  <button class="nb" onclick="go('profile',this)">👤 Profil</button>
+  <button class="nb" onclick="go('coach',this)">🤖 AI Koç</button>
+  <button class="nb" onclick="go('badges',this)">🏆 Rozetler</button>
+  <button class="nb" onclick="go('settings',this)">⚙️ Ayarlar</button>
+  <button class="nb" onclick="go('eartraining',this)">👂 Kulak Eğitimi</button>
+  <button class="nb" onclick="go('quests',this)">📋 Görevler</button>
+  <button class="nb" onclick="go('practice',this)">⏱ Pratik Takip</button>
+  <button class="nb" onclick="go('onboarding',this);obStart()">✨ Onboarding</button>
+</div>
+
+<div class="stage">
+<div class="phone">
+  <div class="notch"></div><div class="ncam"></div>
+
+  <!-- ═══ SPLASH ═══ -->
+  <div class="sc splash-sc on" id="sc-splash">
+    <div class="spl-glow"></div>
+    <div class="spl-icon">🎸</div>
+    <div class="spl-title">Yol<em style="font-style:italic;font-weight:400">Sahne</em></div>
+    <div class="spl-sub">Müzisyenler için</div>
+    <div class="spl-bar-bg"><div class="spl-bar"></div></div>
+  </div>
+
+  <!-- ═══ WELCOME ═══ -->
+  <div class="sc welcome-sc" id="sc-welcome">
+    <div class="wg1"></div><div class="wg2"></div>
+    <div style="display:flex;flex-direction:column;align-items:center;gap:10px;">
+      <div class="w-icon">🎸</div>
+      <div class="w-name">Yol<em style="font-style:italic;font-weight:400">Sahne</em></div>
+      <div style="font-size:10px;color:var(--mu);letter-spacing:1.5px;text-transform:uppercase;">Müzisyenler için sosyal platform</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px;width:100%;">
+      <div class="w-feat"><div class="w-feat-ic">🎵</div><div style="font-size:11px;color:var(--tx);font-weight:500;">Müzik paylaş, keşfet, beğen</div></div>
+      <div class="w-feat"><div class="w-feat-ic">🎸</div><div style="font-size:11px;color:var(--tx);font-weight:500;">Gerçek akort aleti ve metronom</div></div>
+      <div class="w-feat"><div class="w-feat-ic">📚</div><div style="font-size:11px;color:var(--tx);font-weight:500;">Alıştırma egzersizleri</div></div>
+      <div class="w-feat"><div class="w-feat-ic">🤖</div><div style="font-size:11px;color:var(--tx);font-weight:500;">AI Müzik Koçu — Maestro</div></div>
+      <div class="w-feat"><div class="w-feat-ic">🏆</div><div style="font-size:11px;color:var(--tx);font-weight:500;">Rozet & gamification sistemi</div></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:9px;width:100%;">
+      <button class="btn-prim" style="width:100%;font-size:14px;" onclick="go('login',null)">Ücretsiz Başla</button>
+      <button style="width:100%;padding:12px;background:var(--c);border:1.5px solid var(--b2);border-radius:14px;color:var(--tx);font-size:13px;font-weight:600;font-family:'DM Sans',sans-serif;cursor:pointer;" onclick="go('login',null)">Zaten hesabım var</button>
+      <div style="font-size:9px;color:var(--mu);text-align:center;line-height:1.7;">Devam ederek <span style="color:var(--t)">Kullanım Koşulları</span>'nı kabul edersin.</div>
+    </div>
+  </div>
+
+  <!-- ═══ LOGIN ═══ -->
+  <div class="sc" id="sc-login" style="background:var(--bg)">
+    <div class="ps2" style="padding-top:0">
+      <button class="back-btn" style="position:absolute;top:38px;left:16px;z-index:10;" onclick="go('welcome',null)">←</button>
+      <div style="padding:52px 22px 16px;text-align:center;">
+        <div style="width:56px;height:56px;margin:0 auto 12px;background:linear-gradient(135deg,var(--t),var(--t2));border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:26px;box-shadow:0 6px 20px var(--gl);">🎸</div>
+        <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--tx);margin-bottom:4px;">Hoş Geldin</div>
+        <div style="font-size:11px;color:var(--mu);">Müzik yolculuğuna devam et</div>
+      </div>
+      <div style="padding:0 20px 20px;">
+        <div class="soc-btn"><span style="font-size:18px;">🍎</span><div><div style="font-size:12px;font-weight:700;color:var(--tx);">Apple ile Giriş</div><div style="font-size:9px;color:var(--mu);">Güvenli & hızlı</div></div></div>
+        <div class="soc-btn"><span style="font-size:18px;font-weight:900;color:#4285F4;">G</span><div><div style="font-size:12px;font-weight:700;color:var(--tx);">Google ile Giriş</div><div style="font-size:9px;color:var(--mu);">Google hesabını kullan</div></div></div>
+        <div style="display:flex;align-items:center;gap:10px;margin:12px 0;"><div style="flex:1;height:1px;background:var(--b)"></div><span style="font-size:10px;color:var(--mu);">veya e-posta ile</span><div style="flex:1;height:1px;background:var(--b)"></div></div>
+        <div style="margin-bottom:10px;"><div style="font-size:8px;font-weight:700;color:var(--mu);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px;">E-posta</div><div class="fld-wrap"><input type="email" placeholder="ornek@email.com"></div></div>
+        <div style="margin-bottom:6px;"><div style="font-size:8px;font-weight:700;color:var(--mu);letter-spacing:.5px;text-transform:uppercase;margin-bottom:5px;">Şifre</div><div class="fld-wrap"><input type="password" placeholder="Şifrenizi girin" id="lpw"><span style="padding:0 12px;font-size:14px;cursor:pointer;color:var(--mu);" onclick="togglePw()">👁</span></div></div>
+        <div style="text-align:right;font-size:11px;color:var(--t);font-weight:700;margin-bottom:14px;cursor:pointer;">Şifremi unuttum</div>
+        <button class="btn-prim" style="width:100%;font-size:14px;margin-bottom:12px;" onclick="go('onboarding',null);obStart()">Giriş Yap</button>
+        <div style="text-align:center;font-size:11px;color:var(--mu);">Hesabın yok mu? <span style="color:var(--t);font-weight:700;cursor:pointer;" onclick="go('onboarding',null);obStart()">Kayıt Ol</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ ONBOARDING ═══ -->
+  <div class="sc" id="sc-onboarding" style="background:var(--bg);position:relative;">
+    <!-- Glow bg -->
+    <div style="position:absolute;inset:0;pointer-events:none;overflow:hidden;">
+      <div style="position:absolute;top:-60px;right:-60px;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(45,212,191,.1),transparent 70%);animation:gpulse 3s ease-in-out infinite;"></div>
+      <div style="position:absolute;bottom:100px;left:-80px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(20,184,166,.07),transparent 70%);animation:gpulse 3s ease-in-out infinite .8s;"></div>
+    </div>
+
+    <!-- Progress dots -->
+    <div style="display:flex;justify-content:center;gap:6px;padding:46px 0 0;flex-shrink:0;">
+      <div class="ob-dot on" id="obDot0"></div>
+      <div class="ob-dot" id="obDot1"></div>
+      <div class="ob-dot" id="obDot2"></div>
+    </div>
+
+    <!-- Steps container -->
+    <div style="flex:1;overflow:hidden;position:relative;">
+
+      <!-- ── STEP 1: Ad & Enstrüman ── -->
+      <div class="ob-step on" id="ob-step0">
+        <div style="text-align:center;margin-bottom:28px;">
+          <div style="font-size:44px;margin-bottom:12px;">🎸</div>
+          <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--tx);margin-bottom:6px;">Hoş geldin!</div>
+          <div style="font-size:12px;color:var(--mu);line-height:1.6;">Seni tanıyalım. Bu bilgiler<br>deneyimini kişiselleştirir.</div>
+        </div>
+        <!-- İsim -->
+        <div style="margin-bottom:16px;">
+          <div style="font-size:8px;font-weight:700;color:var(--mu);letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;">Adın</div>
+          <div class="fld-wrap"><input type="text" id="obName" placeholder="Adını gir..." oninput="obCheckStep0()"></div>
+        </div>
+        <!-- Enstrüman seçimi -->
+        <div>
+          <div style="font-size:8px;font-weight:700;color:var(--mu);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px;">Hangi enstrümanı çalıyorsun? <span style="color:var(--t);">(birden fazla seçebilirsin)</span></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" id="obInstGrid">
+            <div class="ob-inst-card" onclick="obToggleInst(this,'Gitar','🎸')"><span style="font-size:28px;">🎸</span><span style="font-size:12px;font-weight:700;color:var(--tx);">Gitar</span><div class="ob-inst-check">✓</div></div>
+            <div class="ob-inst-card" onclick="obToggleInst(this,'Piyano','🎹')"><span style="font-size:28px;">🎹</span><span style="font-size:12px;font-weight:700;color:var(--tx);">Piyano</span><div class="ob-inst-check">✓</div></div>
+            <div class="ob-inst-card" onclick="obToggleInst(this,'Bağlama','🪕')"><span style="font-size:28px;">🪕</span><span style="font-size:12px;font-weight:700;color:var(--tx);">Bağlama</span><div class="ob-inst-check">✓</div></div>
+            <div class="ob-inst-card" onclick="obToggleInst(this,'Keman','🎻')"><span style="font-size:28px;">🎻</span><span style="font-size:12px;font-weight:700;color:var(--tx);">Keman</span><div class="ob-inst-check">✓</div></div>
+            <div class="ob-inst-card" onclick="obToggleInst(this,'Davul','🥁')"><span style="font-size:28px;">🥁</span><span style="font-size:12px;font-weight:700;color:var(--tx);">Davul</span><div class="ob-inst-check">✓</div></div>
+            <div class="ob-inst-card" onclick="obToggleInst(this,'Bas Gitar','🎸')"><span style="font-size:28px;filter:hue-rotate(180deg);">🎸</span><span style="font-size:12px;font-weight:700;color:var(--tx);">Bas Gitar</span><div class="ob-inst-check">✓</div></div>
+          </div>
+        </div>
+        <button class="btn-prim" id="obNext0" onclick="obGoStep(1)" style="width:100%;margin-top:24px;font-size:14px;opacity:.4;pointer-events:none;">Devam Et →</button>
+      </div>
+
+      <!-- ── STEP 2: Seviye ── -->
+      <div class="ob-step" id="ob-step1">
+        <div style="text-align:center;margin-bottom:28px;">
+          <div style="font-size:44px;margin-bottom:12px;">🎯</div>
+          <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--tx);margin-bottom:6px;">Seviyeni belirle</div>
+          <div style="font-size:12px;color:var(--mu);line-height:1.6;">Egzersizler ve AI Koç sana göre<br>önerileri kişiselleştirir.</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;" id="obLevelCards">
+          <div class="ob-level-card" onclick="obSelectLevel(this,'Başlangıç','🌱','Enstrümanına yeni başladın')">
+            <div style="font-size:28px;">🌱</div>
+            <div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--tx);">Başlangıç</div><div style="font-size:10px;color:var(--mu);margin-top:2px;">Enstrümanına yeni başladın</div></div>
+            <div class="ob-level-check">✓</div>
+          </div>
+          <div class="ob-level-card" onclick="obSelectLevel(this,'Orta','🎵','1-3 yıldır çalıyorsun')">
+            <div style="font-size:28px;">🎵</div>
+            <div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--tx);">Orta</div><div style="font-size:10px;color:var(--mu);margin-top:2px;">1-3 yıldır çalıyorsun</div></div>
+            <div class="ob-level-check">✓</div>
+          </div>
+          <div class="ob-level-card" onclick="obSelectLevel(this,'İleri','🎸','3+ yıl deneyimin var')">
+            <div style="font-size:28px;">🎸</div>
+            <div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--tx);">İleri</div><div style="font-size:10px;color:var(--mu);margin-top:2px;">3+ yıl deneyimin var</div></div>
+            <div class="ob-level-check">✓</div>
+          </div>
+          <div class="ob-level-card" onclick="obSelectLevel(this,'Profesyonel','⭐','Sahne ve stüdyo deneyimin var')">
+            <div style="font-size:28px;">⭐</div>
+            <div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--tx);">Profesyonel</div><div style="font-size:10px;color:var(--mu);margin-top:2px;">Sahne ve stüdyo deneyimin var</div></div>
+            <div class="ob-level-check">✓</div>
+          </div>
+        </div>
+        <button class="btn-prim" id="obNext1" onclick="obGoStep(2)" style="width:100%;margin-top:20px;font-size:14px;opacity:.4;pointer-events:none;">Devam Et →</button>
+      </div>
+
+      <!-- ── STEP 3: Günlük Hedef ── -->
+      <div class="ob-step" id="ob-step2">
+        <div style="text-align:center;margin-bottom:28px;">
+          <div style="font-size:44px;margin-bottom:12px;">🔥</div>
+          <div style="font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--tx);margin-bottom:6px;">Günlük hedefini koy</div>
+          <div style="font-size:12px;color:var(--mu);line-height:1.6;">Her gün ne kadar pratik yapmak<br>istiyorsun?</div>
+        </div>
+        <!-- Hedef slider seçenekler -->
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px;" id="obGoalCards">
+          <div class="ob-goal-card" onclick="obSelectGoal(this,15,'Günde 15 dk — Küçük adımlar')"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:13px;font-weight:700;color:var(--tx);">15 dakika</div><div style="font-size:10px;color:var(--mu);margin-top:2px;">Küçük adımlar büyük fark yaratır</div></div><div style="font-size:22px;">🌙</div></div><div style="height:4px;background:var(--c2);border-radius:2px;margin-top:8px;overflow:hidden;"><div style="height:100%;width:25%;background:linear-gradient(90deg,var(--t),var(--t2));border-radius:2px;"></div></div></div>
+          <div class="ob-goal-card" onclick="obSelectGoal(this,30,'Günde 30 dk — Dengeli pratik')"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:13px;font-weight:700;color:var(--tx);">30 dakika</div><div style="font-size:10px;color:var(--mu);margin-top:2px;">Dengeli ve sürdürülebilir</div></div><div style="font-size:22px;">☀️</div></div><div style="height:4px;background:var(--c2);border-radius:2px;margin-top:8px;overflow:hidden;"><div style="height:100%;width:50%;background:linear-gradient(90deg,var(--t),var(--t2));border-radius:2px;"></div></div></div>
+          <div class="ob-goal-card on" onclick="obSelectGoal(this,60,'Günde 1 sa — Ciddi pratik')"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:13px;font-weight:700;color:var(--tx);">1 saat</div><div style="font-size:10px;color:var(--mu);margin-top:2px;">Ciddi gelişim için ideal</div></div><div style="font-size:22px;">🔥</div></div><div style="height:4px;background:var(--c2);border-radius:2px;margin-top:8px;overflow:hidden;"><div style="height:100%;width:100%;background:linear-gradient(90deg,var(--t),var(--t2));border-radius:2px;"></div></div></div>
+          <div class="ob-goal-card" onclick="obSelectGoal(this,120,'Günde 2 sa — Yoğun antrenman')"><div style="display:flex;justify-content:space-between;align-items:center;"><div><div style="font-size:13px;font-weight:700;color:var(--tx);">2 saat</div><div style="font-size:10px;color:var(--mu);margin-top:2px;">Yoğun antrenman programı</div></div><div style="font-size:22px;">💪</div></div><div style="height:4px;background:var(--c2);border-radius:2px;margin-top:8px;overflow:hidden;"><div style="height:100%;width:100%;background:linear-gradient(90deg,var(--wn),#d97706);border-radius:2px;"></div></div></div>
+        </div>
+        <button class="btn-prim" onclick="obFinish()" style="width:100%;font-size:14px;padding:14px;">🎉 Başlayalım!</button>
+      </div>
+
+    </div><!-- /steps container -->
+  </div>
+
+  <!-- ═══ HOME ═══ -->
+  <div class="sc" id="sc-home" style="background:var(--bg)">
+    <div class="home-hdr">
+      <div style="display:flex;flex-direction:column;gap:4px;cursor:pointer;"><span style="display:block;width:18px;height:2px;background:var(--t);border-radius:1px;"></span><span style="display:block;width:18px;height:2px;background:var(--t);border-radius:1px;"></span><span style="display:block;width:11px;height:2px;background:var(--t);border-radius:1px;"></span></div>
+      <div class="hlogo">YolSahne</div>
+      <div class="hav" id="homeAvatar">A</div>
+    </div>
+    <div class="home-scroll">
+      <div style="font-size:11px;color:var(--mu);margin-bottom:2px;">Günaydın 👋</div>
+      <div style="font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--tx);margin-bottom:14px;" id="homeUserName">Ahmet</div>
+      <div class="qcard">
+        <div style="font-size:7px;font-weight:700;letter-spacing:2px;color:var(--t);text-transform:uppercase;margin-bottom:6px;">✦ Günün Sözü</div>
+        <div style="font-family:'Playfair Display',serif;font-style:italic;font-size:11px;line-height:1.75;color:var(--tx);margin-bottom:6px;" id="qtxt">"Müzik, ruhun sesi olmadan dünya sessiz kalırdı."</div>
+        <div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:9px;color:var(--mu);" id="qauth">— Victor Hugo</span><button style="font-size:10px;color:var(--t);font-weight:700;background:none;border:none;cursor:pointer;" onclick="nextQ()">↗ Paylaş</button></div>
+      </div>
+      <div style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-bottom:8px;">Gelişimim</div>
+      <div style="display:flex;gap:7px;margin-bottom:12px;">
+        <div class="stat-c"><div style="font-size:7px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;">Bu Hafta</div><div style="font-size:18px;font-weight:800;color:var(--t);line-height:1;margin-top:2px;">4.5<span style="font-size:9px;font-weight:400;color:var(--mu)">sa</span></div><div style="font-size:8px;color:var(--ok);margin-top:2px;">↑ %18</div></div>
+        <div class="stat-c"><div style="font-size:7px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;">Seri</div><div style="font-size:18px;font-weight:800;color:var(--t);line-height:1;margin-top:2px;">7🔥</div><div style="font-size:8px;color:var(--ok);margin-top:2px;">Devam!</div></div>
+        <div class="stat-c"><div style="font-size:7px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;">Gönderi</div><div style="font-size:18px;font-weight:800;color:var(--t);line-height:1;margin-top:2px;">34</div></div>
+      </div>
+      <div style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-bottom:8px;">Hızlı Erişim</div>
+      <div style="display:flex;gap:7px;margin-bottom:12px;">
+        <div class="qa-c" onclick="go('metro',null)"><div style="font-size:22px;margin-bottom:4px;">🎵</div><div style="font-size:10px;font-weight:700;color:var(--tx);">Metronom</div><div style="font-size:8px;color:var(--mu);margin-top:1px;">Ritim çalış</div></div>
+        <div class="qa-c" onclick="go('tuner',null)"><div style="font-size:22px;margin-bottom:4px;">🎸</div><div style="font-size:10px;font-weight:700;color:var(--tx);">Tuner</div><div style="font-size:8px;color:var(--mu);margin-top:1px;">Akort al</div></div>
+        <div class="qa-c" onclick="go('exercises',null)"><div style="font-size:22px;margin-bottom:4px;">📚</div><div style="font-size:10px;font-weight:700;color:var(--tx);">Alıştırma</div><div style="font-size:8px;color:var(--mu);margin-top:1px;">Egzersiz</div></div>
+        <div class="qa-c" onclick="go('eartraining',null)"><div style="font-size:22px;margin-bottom:4px;">👂</div><div style="font-size:10px;font-weight:700;color:var(--tx);">Kulak</div><div style="font-size:8px;color:var(--mu);margin-top:1px;">Eğitimi</div></div>
+        <div class="qa-c" onclick="go('practice',null)"><div style="font-size:22px;margin-bottom:4px;">⏱</div><div style="font-size:10px;font-weight:700;color:var(--tx);">Pratik</div><div style="font-size:8px;color:var(--mu);margin-top:1px;">Takip</div></div>
+      </div>
+      <!-- PRATİK ÖZET WIDGET -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);">⏱ Bu Haftaki Pratik</span><button style="font-size:10px;color:var(--t);font-weight:700;background:none;border:none;cursor:pointer;" onclick="go('practice',null)">Detay →</button></div>
+      <div style="background:var(--c);border:1px solid var(--b);border-radius:14px;padding:12px;margin-bottom:14px;" id="homePracticeWidget">
+        <div style="display:flex;gap:4px;align-items:flex-end;height:40px;margin-bottom:8px;" id="homePracticeChart"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div style="font-size:10px;color:var(--mu);" id="homePracticeTotal">Bu hafta: <span style="color:var(--t);font-weight:700;">0 dk</span></div>
+          <button onclick="go('practice',null)" style="font-size:10px;font-weight:700;color:var(--t);background:none;border:none;cursor:pointer;">+ Pratik Ekle</button>
+        </div>
+      </div>
+      <!-- GÜNLÜK GÖREVLER -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);">📋 Günlük Görevler</span><button style="font-size:10px;color:var(--t);font-weight:700;background:none;border:none;cursor:pointer;" onclick="go('quests',null)">Tümü →</button></div>
+      <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:14px;" id="homeQuestList"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;"><span style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);">Müzisyenler</span><button style="font-size:11px;color:var(--t);font-weight:700;background:none;border:none;cursor:pointer;" onclick="go('feed',null)">Tümü →</button></div>
+      <div style="display:flex;gap:7px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px;">
+        <div class="mus-c"><div style="width:34px;height:34px;border-radius:17px;margin:0 auto 5px;background:rgba(45,212,191,.1);display:flex;align-items:center;justify-content:center;font-size:15px;">🎸</div><div style="font-size:9px;font-weight:700;color:var(--tx);">Elif K.</div><div style="font-size:7px;color:var(--mu);">Gitar</div><button class="mus-flw" onclick="followToggle(this)">+ Takip</button></div>
+        <div class="mus-c"><div style="width:34px;height:34px;border-radius:17px;margin:0 auto 5px;background:rgba(56,189,248,.1);display:flex;align-items:center;justify-content:center;font-size:15px;">🎹</div><div style="font-size:9px;font-weight:700;color:var(--tx);">Mert A.</div><div style="font-size:7px;color:var(--mu);">Piyano</div><button class="mus-flw" onclick="followToggle(this)">+ Takip</button></div>
+        <div class="mus-c"><div style="width:34px;height:34px;border-radius:17px;margin:0 auto 5px;background:rgba(168,85,247,.1);display:flex;align-items:center;justify-content:center;font-size:15px;">🪕</div><div style="font-size:9px;font-weight:700;color:var(--tx);">Seda B.</div><div style="font-size:7px;color:var(--mu);">Bağlama</div><button class="mus-flw" onclick="followToggle(this)">+ Takip</button></div>
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;background:rgba(45,212,191,.06);border:1.5px solid rgba(45,212,191,.2);border-radius:15px;padding:12px;cursor:pointer;" onclick="go('badges',null)">
+        <span style="font-size:22px;">🏆</span>
+        <div style="flex:1;"><div style="font-size:12px;font-weight:700;color:var(--tx);">Rozetlerin & Seviyeni Gör</div><div style="font-size:9px;color:var(--mu);">3 yeni rozet kazanabilirsin!</div></div>
+        <span style="color:var(--t);">→</span>
+      </div>
+    </div>
+    <div class="bnav">
+      <button class="nbt on" onclick="go('home',null)"><span class="nic">🏠</span><span class="nlb" style="color:var(--t)">Ana Sayfa</span></button>
+      <button class="nbt" onclick="go('feed',null)"><span class="nic">🔭</span><span class="nlb">Keşfet</span></button>
+      <button class="nbt" onclick="go('metro',null)"><span class="nic">🎵</span><span class="nlb">Metronom</span></button>
+      <button class="nbt" style="position:relative" onclick="go('messages',null)"><span class="nic">💬</span><span class="nlb">Mesajlar</span><span style="position:absolute;top:1px;right:6px;width:14px;height:14px;background:var(--t);border-radius:7px;font-size:7px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;">3</span></button>
+      <button class="nbt" onclick="go('profile',null)"><span class="nic">👤</span><span class="nlb">Profil</span></button>
+    </div>
+  </div>
+
+  <!-- ═══ FEED ═══ -->
+  <div class="sc" id="sc-feed" style="background:var(--bg);position:relative">
+    <div class="sc-hdr"><button class="back-btn" onclick="go('home',null)">←</button><h2>Keşfet</h2><span style="font-size:18px;cursor:pointer;" onclick="openRadarForm()">✏️</span></div>
+    <!-- Feed tabs -->
+    <div style="display:flex;border-bottom:1px solid var(--b);flex-shrink:0;">
+      <div class="ptab on" id="ft-akis" onclick="switchFeedTab('akis')">📰 Akış</div>
+      <div class="ptab" id="ft-radar" onclick="switchFeedTab('radar')">📡 Radar</div>
+    </div>
+    <!-- Akış -->
+    <div id="feed-akis" style="flex:1;overflow-y:auto;">
+      <div style="border-bottom:1px solid var(--b);padding:13px 15px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px;"><div class="post-av" style="background:rgba(45,212,191,.12);color:var(--t);">E</div><div><div style="font-size:13px;font-weight:700;color:var(--tx);">Elif Kaya ⭐</div><div style="font-size:9px;color:var(--mu);">Gitar Eğitmeni · 2 saat önce</div></div></div>
+        <div style="font-size:12px;line-height:1.7;color:var(--tx);margin-bottom:7px;">Am pentatonik gamını öğrenenler için harika bir solo egzersizi buldum. Yavaş başlayın 🎸</div>
+        <div class="post-audio"><div class="pa-play">▶</div><div style="flex:1;"><div class="pa-bar"><div class="pa-fill"></div></div></div><div style="font-size:9px;color:var(--mu);">1:24</div></div>
+        <div style="display:flex;gap:13px;"><button class="pact liked">❤️ 142</button><button class="pact" onclick="likePost(this)">💬 28</button><button class="pact">↗ Paylaş</button><div style="flex:1"></div><button class="pact">🔖</button></div>
+      </div>
+      <div style="border-bottom:1px solid var(--b);padding:13px 15px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:9px;"><div class="post-av" style="background:rgba(56,189,248,.12);color:#38bdf8;">M</div><div><div style="font-size:13px;font-weight:700;color:var(--tx);">Mert Aydın</div><div style="font-size:9px;color:var(--mu);">Piyanist · 5 saat önce</div></div></div>
+        <div style="font-size:12px;line-height:1.7;color:var(--tx);margin-bottom:7px;">Chopin Nocturne Op.9 No.2 — 2 ay çalıştım, sonunda akıcı çalabiliyorum 🎹✨</div>
+        <div style="width:100%;height:130px;border-radius:11px;background:linear-gradient(135deg,rgba(45,212,191,.1),rgba(20,184,166,.05));border:1px solid var(--b);display:flex;align-items:center;justify-content:center;font-size:36px;margin-bottom:8px;">🎹</div>
+        <div style="display:flex;gap:13px;"><button class="pact" onclick="likePost(this)">🤍 89</button><button class="pact">💬 15</button><button class="pact">↗ Paylaş</button></div>
+      </div>
+    </div>
+    <!-- Radar -->
+    <div id="feed-radar" style="display:none;flex:1;overflow-y:auto;padding:12px;">
+      <div style="font-size:10px;color:var(--mu);margin-bottom:10px;text-align:center;">Sana yakın müzisyenler ilan açtı 📡</div>
+      <!-- Radar cards -->
+      <div class="radar-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          <div style="width:40px;height:40px;border-radius:20px;background:rgba(45,212,191,.12);color:var(--t);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex-shrink:0;">C</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--tx);">Can Tuncer</div><div style="font-size:9px;color:var(--mu);">Kadıköy/İstanbul · 3 saat önce</div></div>
+          <div style="font-size:8px;font-weight:700;padding:3px 8px;background:rgba(45,212,191,.1);color:var(--t);border-radius:8px;">Arıyor</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;">
+          <div class="radar-tag">🥁 Baterist</div>
+          <div class="radar-tag">🎸 Alternatif Rock</div>
+          <div class="radar-tag">📍 Kadıköy</div>
+        </div>
+        <div style="font-size:11px;color:var(--mu);line-height:1.6;margin-bottom:11px;">3 kişilik indie rock grubumuz için enerjik bir baterist arıyoruz. Haftada 2 prova, gig planlarımız var.</div>
+        <div style="display:flex;gap:8px;">
+          <button class="radar-btn-sec" onclick="sendCoach('Merhaba, ilanını gördüm!')">💬 Mesaj</button>
+          <button class="radar-btn-prim" onclick="this.textContent='✓ İlgileniyorum';this.style.background='rgba(34,197,94,.15)';this.style.borderColor='var(--ok)';this.style.color='var(--ok)';">⭐ İlgileniyorum</button>
+        </div>
+      </div>
+      <div class="radar-card">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+          <div style="width:40px;height:40px;border-radius:20px;background:rgba(168,85,247,.12);color:#a855f7;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex-shrink:0;">S</div>
+          <div style="flex:1;"><div style="font-size:13px;font-weight:700;color:var(--tx);">Seda Bulut</div><div style="font-size:9px;color:var(--mu);">Beşiktaş/İstanbul · 1 gün önce</div></div>
+          <div style="font-size:8px;font-weight:700;padding:3px 8px;background:rgba(56,189,248,.1);color:#38bdf8;border-radius:8px;">Teklif</div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:9px;">
+          <div class="radar-tag">🪕 Bağlama Dersi</div>
+          <div class="radar-tag">🎶 Türk Halk Müziği</div>
+          <div class="radar-tag">📍 Online / Beşiktaş</div>
+        </div>
+        <div style="font-size:11px;color:var(--mu);line-height:1.6;margin-bottom:11px;">Bağlama dersi veriyorum. Başlangıç–orta düzey. Online veya yüz yüze seçenek mevcut. İlk ders ücretsiz.</div>
+        <div style="display:flex;gap:8px;">
+          <button class="radar-btn-sec">💬 Mesaj</button>
+          <button class="radar-btn-prim" onclick="this.textContent='✓ İlgileniyorum';this.style.background='rgba(34,197,94,.15)';this.style.borderColor='var(--ok)';this.style.color='var(--ok)';">⭐ İlgileniyorum</button>
+        </div>
+      </div>
+      <!-- Yeni İlan FAB -->
+      <button class="radar-fab" onclick="openRadarForm()">+ Yeni İlan</button>
+    </div>
+    <!-- Radar form modal -->
+    <div id="radarModal" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:flex-end;">
+      <div style="background:var(--bg);border-radius:24px 24px 0 0;border:1px solid var(--b);padding:20px;width:100%;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;"><div style="font-family:'Playfair Display',serif;font-size:17px;font-weight:700;color:var(--tx);">Yeni İlan Aç</div><button style="background:none;border:none;color:var(--mu);font-size:20px;cursor:pointer;" onclick="closeRadarForm()">✕</button></div>
+        <div style="margin-bottom:10px;"><div style="font-size:8px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">İlan Türü</div><div style="display:flex;gap:6px;"><button class="ts-btn on" onclick="rftToggle(this)">Arıyorum</button><button class="ts-btn" onclick="rftToggle(this)">Teklif Ediyorum</button></div></div>
+        <div style="margin-bottom:10px;"><div style="font-size:8px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">Enstrüman / Rol</div><input style="width:100%;background:var(--c2);border:1px solid var(--b);border-radius:10px;padding:9px 12px;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;" placeholder="örn. Baterist, Gitar Dersi..."></div>
+        <div style="margin-bottom:10px;"><div style="font-size:8px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">Müzik Tarzı</div><input style="width:100%;background:var(--c2);border:1px solid var(--b);border-radius:10px;padding:9px 12px;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;" placeholder="örn. Alternatif Rock, Türk Halk..."></div>
+        <div style="margin-bottom:14px;"><div style="font-size:8px;font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:5px;">Açıklama</div><textarea style="width:100%;background:var(--c2);border:1px solid var(--b);border-radius:10px;padding:9px 12px;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;height:70px;resize:none;" placeholder="İlanınızı kısaca açıklayın..."></textarea></div>
+        <button class="btn-prim" style="width:100%;" onclick="closeRadarForm();alert('İlanınız yayınlandı! 🎉')">Yayınla</button>
+      </div>
+    </div>
+    <div class="bnav"><button class="nbt" onclick="go('home',null)"><span class="nic">🏠</span><span class="nlb">Ana Sayfa</span></button><button class="nbt on"><span class="nic">🔭</span><span class="nlb" style="color:var(--t)">Keşfet</span></button><button class="nbt" onclick="go('metro',null)"><span class="nic">🎵</span><span class="nlb">Metronom</span></button><button class="nbt" onclick="go('messages',null)"><span class="nic">💬</span><span class="nlb">Mesajlar</span></button><button class="nbt" onclick="go('profile',null)"><span class="nic">👤</span><span class="nlb">Profil</span></button></div>
+  </div>
+
+  <!-- ═══ METRONOME ═══ -->
+  <div class="sc" id="sc-metro" style="background:var(--bg)">
+    <div class="sc-hdr"><button class="back-btn" onclick="go('home',null)">←</button><h2>Metronom</h2><span>🥁</span></div>
+    <div style="flex:1;overflow-y:auto;padding:14px;" id="metroBody">
+      <div style="text-align:center;padding:10px 0 6px;">
+        <div class="bpm-num" id="bpmNum">120</div>
+        <div style="font-size:9px;color:var(--mu);letter-spacing:2px;text-transform:uppercase;margin-top:3px;">BPM</div>
+        <div style="font-size:13px;color:var(--tx);font-weight:500;margin-top:3px;" id="bpmName">Allegro</div>
+      </div>
+      <div class="pend-wrap"><div class="pend-arm" id="pendArm"></div><div class="pend-ball"></div></div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-bottom:11px;" id="beatsRow"></div>
+      <div class="bpm-ctrl">
+        <button class="bpm-btn" onclick="changeBpm(-5)">−</button>
+        <div class="slider-wrap" onclick="sliderClick(event)">
+          <div class="slider-fill" id="bpmFill" style="width:50%"></div>
+          <div class="slider-thumb" id="bpmThumb" style="left:calc(50% - 9px)"></div>
+        </div>
+        <button class="bpm-btn" onclick="changeBpm(5)">+</button>
+      </div>
+      <div style="display:flex;gap:7px;justify-content:center;margin-bottom:11px;">
+        <button class="ts-btn" onclick="setTs(2,this)">2/4</button>
+        <button class="ts-btn on" onclick="setTs(4,this)">4/4</button>
+        <button class="ts-btn" onclick="setTs(3,this)">3/4</button>
+        <button class="ts-btn" onclick="setTs(6,this)">6/8</button>
+      </div>
+      <button class="tap-btn" id="tapBtn" onclick="tapTempo()">👆 Tap Tempo</button>
+      <button class="play-btn" id="playBtn" onclick="togglePlay()">▶</button>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div class="tt-row"><span style="font-weight:600;color:var(--tx);">Largo</span><span style="color:var(--mu);">40–60</span></div>
+        <div class="tt-row"><span style="font-weight:600;color:var(--tx);">Adagio</span><span style="color:var(--mu);">60–72</span></div>
+        <div class="tt-row"><span style="font-weight:600;color:var(--tx);">Andante</span><span style="color:var(--mu);">72–96</span></div>
+        <div class="tt-row"><span style="font-weight:600;color:var(--tx);">Moderato</span><span style="color:var(--mu);">96–120</span></div>
+        <div class="tt-row act" id="tt-allegro"><span style="font-weight:600;color:var(--tx);">Allegro</span><span style="color:var(--mu);">120–168</span></div>
+        <div class="tt-row"><span style="font-weight:600;color:var(--tx);">Presto</span><span style="color:var(--mu);">168–200</span></div>
+      </div>
+    </div>
+    <div class="bnav"><button class="nbt" onclick="go('home',null)"><span class="nic">🏠</span><span class="nlb">Ana Sayfa</span></button><button class="nbt" onclick="go('feed',null)"><span class="nic">🔭</span><span class="nlb">Keşfet</span></button><button class="nbt on"><span class="nic">🎵</span><span class="nlb" style="color:var(--t)">Metronom</span></button><button class="nbt" onclick="go('messages',null)"><span class="nic">💬</span><span class="nlb">Mesajlar</span></button><button class="nbt" onclick="go('profile',null)"><span class="nic">👤</span><span class="nlb">Profil</span></button></div>
+  </div>
+
+  <!-- ═══ TUNER ═══ -->
+  <div class="sc" id="sc-tuner" style="background:var(--bg)">
+    <div class="sc-hdr"><button class="back-btn" onclick="go('home',null)">←</button><h2>Akort Aleti</h2><span>🎸</span></div>
+    <div style="flex:1;overflow-y:auto;padding:14px;">
+      <!-- SVG gauge -->
+      <div style="width:220px;height:115px;margin:8px auto 6px;position:relative;">
+        <svg width="220" height="110" viewBox="0 0 220 110">
+          <defs>
+            <linearGradient id="gG" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="48%" stop-color="#22c55e"/>
+              <stop offset="52%" stop-color="#22c55e"/>
+              <stop offset="100%" stop-color="#f59e0b"/>
+            </linearGradient>
+            <filter id="gl2"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <path d="M20 105 A90 90 0 0 1 200 105" fill="none" stroke="rgba(45,212,191,.1)" stroke-width="12" stroke-linecap="round"/>
+          <path d="M20 105 A90 90 0 0 1 200 105" fill="none" stroke="url(#gG)" stroke-width="4" stroke-linecap="round" opacity=".5"/>
+          <line x1="20" y1="105" x2="28" y2="97" stroke="rgba(45,212,191,.3)" stroke-width="1.5"/>
+          <line x1="110" y1="15" x2="110" y2="26" stroke="rgba(45,212,191,.5)" stroke-width="2"/>
+          <line x1="200" y1="105" x2="192" y2="97" stroke="rgba(45,212,191,.3)" stroke-width="1.5"/>
+          <line id="needle" x1="110" y1="105" x2="110" y2="28" stroke="var(--t)" stroke-width="2.5" stroke-linecap="round" transform="rotate(0 110 105)" style="transition:transform .12s ease;"/>
+          <circle cx="110" cy="105" r="5" fill="var(--t)" filter="url(#gl2)"/>
+          <text x="12" y="112" fill="rgba(56,189,248,.7)" font-size="10" font-family="DM Sans">♭</text>
+          <text x="104" y="12" fill="rgba(34,197,94,.8)" font-size="8" font-family="DM Sans">✓</text>
+          <text x="199" y="112" fill="rgba(245,158,11,.7)" font-size="10" font-family="DM Sans">♯</text>
+        </svg>
+      </div>
+      <div style="text-align:center;margin-bottom:9px;">
+        <div style="font-family:'Playfair Display',serif;font-size:54px;font-weight:700;color:var(--t);line-height:1;text-shadow:0 0 30px rgba(45,212,191,.3);" id="tNote">—</div>
+        <div style="font-size:11px;color:var(--mu);margin-top:3px;" id="tFreq">— Hz</div>
+      </div>
+      <div style="font-size:13px;font-weight:700;text-align:center;margin-bottom:5px;color:var(--mu);" id="tCents">Başlamak için 🎙️ bas</div>
+      <div class="tsbar"><div class="tsbar-c"></div><div class="tsbar-f" id="tsbF"></div></div>
+      <div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:11px;padding-bottom:2px;">
+        <button class="ts-btn on" onclick="setInst('guitar',this)">🎸 Gitar</button>
+        <button class="ts-btn" onclick="setInst('bass',this)">🎸 Bas</button>
+        <button class="ts-btn" onclick="setInst('baglama',this)">🪕 Bağlama</button>
+        <button class="ts-btn" onclick="setInst('violin',this)">🎻 Keman</button>
+      </div>
+      <div id="strCards" style="display:flex;flex-direction:column;gap:5px;margin-bottom:13px;"></div>
+      <button class="mic-btn" id="micBtn" onclick="toggleTuner()">🎙️</button>
+      <div style="text-align:center;font-size:10px;color:var(--mu);margin-top:6px;" id="micHint">Başlamak için mikrofona bas</div>
+    </div>
+    <div class="bnav"><button class="nbt" onclick="go('home',null)"><span class="nic">🏠</span><span class="nlb">Ana Sayfa</span></button><button class="nbt" onclick="go('feed',null)"><span class="nic">🔭</span><span class="nlb">Keşfet</span></button><button class="nbt on"><span class="nic">🎵</span><span class="nlb" style="color:var(--t)">Tuner</span></button><button class="nbt" onclick="go('messages',null)"><span class="nic">💬</span><span class="nlb">Mesajlar</span></button><button class="nbt" onclick="go('profile',null)"><span class="nic">👤</span><span class="nlb">Profil</span></button></div>
+  </div>
+
+  <!-- ═══ EXERCISES ═══ -->
+  <div class="sc" id="sc-exercises" style="background:var(--bg)">
+    <div class="sc-hdr"><button class="back-btn" onclick="go('home',null)">←</button><h2>Alıştırmalar</h2><span>📚</span></div>
+    <div id="ex-egzersiz" style="flex:1;overflow-y:auto;padding:13px 13px 80px;">
+      <div class="ex-active" id="exPanel" style="display:none;">
+        <div style="font-size:12px;font-weight:700;color:var(--t);margin-bottom:8px;" id="exPanelTitle">▶ Egzersiz</div>
+        <div class="ex-notation" id="exNotation">—</div>
+        <div class="ex-timer" id="exTimer">00:00</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div style="font-size:10px;color:var(--mu);">Tempo</div>
+          <div class="ex-bpm-c"><button class="ex-bpm-btn" onclick="exBpmChange(-5)">−</button><div style="font-size:15px;font-weight:800;color:var(--t);min-width:32px;text-align:center;" id="exBpmVal">80</div><button class="ex-bpm-btn" onclick="exBpmChange(5)">+</button></div>
+        </div>
+        <button class="ex-start" id="exStartBtn" onclick="toggleEx()">▶ Başla</button>
+      </div>
+      <div style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-bottom:8px;">🎵 Gam Egzersizleri</div>
+      <div class="ex-card easy" onclick="openEx(this,'Do Majör Gam','Do · Re · Mi · Fa · Sol · La · Si',80)"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px;"><div style="font-size:13px;font-weight:700;color:var(--tx);">Do Majör Gam</div><div class="tag diff-easy">Kolay</div></div><div style="font-size:11px;color:var(--mu);line-height:1.6;margin-bottom:8px;">7 nota, 1 oktav. En temel gam egzersizi.</div><div style="display:flex;gap:11px;font-size:9px;color:var(--mu);margin-bottom:2px;"><span>⏱ 5-10 dk</span><span>🎸 Tüm</span></div><div class="ex-prog"><div class="ex-prog-f" style="width:65%"></div></div></div>
+      <div class="ex-card easy" onclick="openEx(this,'Am Pentatonik','La · Do · Re · Mi · Sol',90)"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px;"><div style="font-size:13px;font-weight:700;color:var(--tx);">Am Pentatonik</div><div class="tag diff-easy">Kolay</div></div><div style="font-size:11px;color:var(--mu);line-height:1.6;margin-bottom:8px;">5 nota. Blues ve rock sololarının temeli.</div><div style="display:flex;gap:11px;font-size:9px;color:var(--mu);margin-bottom:2px;"><span>⏱ 10 dk</span><span>🎸 Gitar</span></div><div class="ex-prog"><div class="ex-prog-f" style="width:40%"></div></div></div>
+      <div class="ex-card medium" onclick="openEx(this,'Re Minör Gam','Re · Mi · Fa · Sol · La · Si♭ · Do',100)"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px;"><div style="font-size:13px;font-weight:700;color:var(--tx);">Re Minör Gam</div><div class="tag diff-med">Orta</div></div><div style="font-size:11px;color:var(--mu);line-height:1.6;margin-bottom:8px;">Doğal minör gam. Duygusal parçalar için ideal.</div><div style="display:flex;gap:11px;font-size:9px;color:var(--mu);margin-bottom:2px;"><span>⏱ 10-15 dk</span><span>🎹</span></div><div class="ex-prog"><div class="ex-prog-f" style="width:20%"></div></div></div>
+      <div style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin:14px 0 8px;">🎸 Akor Geçişleri</div>
+      <div class="ex-card easy" onclick="openEx(this,'Am → F → C → G','Am · F · C · G',70)"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px;"><div style="font-size:13px;font-weight:700;color:var(--tx);">Am → F → C → G</div><div class="tag diff-easy">Kolay</div></div><div style="font-size:11px;color:var(--mu);line-height:1.6;margin-bottom:8px;">Pop müziğin en yaygın döngüsü.</div><div style="display:flex;gap:11px;font-size:9px;color:var(--mu);margin-bottom:2px;"><span>⏱ 15 dk</span><span>🎸 Gitar</span></div><div class="ex-prog"><div class="ex-prog-f" style="width:80%"></div></div></div>
+      <div class="ex-card medium" onclick="openEx(this,'Barmak Tekniği','F · Fm · Bb · Bbm',60)"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px;"><div style="font-size:13px;font-weight:700;color:var(--tx);">Barmak Tekniği</div><div class="tag diff-med">Orta</div></div><div style="font-size:11px;color:var(--mu);line-height:1.6;margin-bottom:8px;">F ve Bb akorlarıyla barmak tekniğini geliştir.</div><div style="display:flex;gap:11px;font-size:9px;color:var(--mu);margin-bottom:2px;"><span>⏱ 20 dk</span><span>🎸</span></div><div class="ex-prog"><div class="ex-prog-f" style="width:10%"></div></div></div>
+      <div style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin:14px 0 8px;">🪕 Türk Müziği</div>
+      <div class="ex-card medium" onclick="openEx(this,'Rast Makamı','Sol · La · Si♭ · Do · Re · Mi · Fa · Sol',80)"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px;"><div style="font-size:13px;font-weight:700;color:var(--tx);">Rast Makamı</div><div class="tag diff-med">Orta</div></div><div style="font-size:11px;color:var(--mu);line-height:1.6;margin-bottom:8px;">Türk müziğinin başlangıç makamı.</div><div style="display:flex;gap:11px;font-size:9px;color:var(--mu);margin-bottom:2px;"><span>⏱ 20 dk</span><span>🪕</span></div><div class="ex-prog"><div class="ex-prog-f" style="width:30%"></div></div></div>
+      <div class="ex-card hard" onclick="openEx(this,'Hüseyni Makamı','La · Si♭ · Do · Re · Mi♭ · Fa · Sol · La',70)"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px;"><div style="font-size:13px;font-weight:700;color:var(--tx);">Hüseyni Makamı</div><div class="tag diff-hard">Zor</div></div><div style="font-size:11px;color:var(--mu);line-height:1.6;margin-bottom:8px;">Hüzünlü karakteriyle önemli bir makam.</div><div style="display:flex;gap:11px;font-size:9px;color:var(--mu);margin-bottom:2px;"><span>⏱ 30 dk</span><span>🪕</span></div><div class="ex-prog"><div class="ex-prog-f" style="width:0%"></div></div></div>
+      <div style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin:14px 0 8px;">🥁 Ritim</div>
+      <div class="ex-card easy" onclick="openEx(this,'4/4 Temel Ritim','1 · 2 · 3 · 4',80)"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px;"><div style="font-size:13px;font-weight:700;color:var(--tx);">4/4 Temel Ritim</div><div class="tag diff-easy">Kolay</div></div><div style="font-size:11px;color:var(--mu);line-height:1.6;margin-bottom:8px;">Metronom ile birlikte kullan!</div><div style="display:flex;gap:11px;font-size:9px;color:var(--mu);margin-bottom:2px;"><span>⏱ 10 dk</span><span>🥁</span></div><div class="ex-prog"><div class="ex-prog-f" style="width:55%"></div></div></div>
+      <div class="ex-card hard" onclick="openEx(this,'Poliritmik Egzersiz','2 vs 3 · 3 vs 4',60)"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:7px;"><div style="font-size:13px;font-weight:700;color:var(--tx);">Poliritmik Egzersiz</div><div class="tag diff-hard">Zor</div></div><div style="font-size:11px;color:var(--mu);line-height:1.6;margin-bottom:8px;">İki farklı ritim kalıbını aynı anda çal.</div><div style="display:flex;gap:11px;font-size:9px;color:var(--mu);margin-bottom:2px;"><span>⏱ 30 dk</span><span>🥁</span></div><div class="ex-prog"><div class="ex-prog-f" style="width:5%"></div></div></div>
+    </div>
+    <div class="bnav"><button class="nbt" onclick="go('home',null)"><span class="nic">🏠</span><span class="nlb">Ana Sayfa</span></button><button class="nbt" onclick="go('feed',null)"><span class="nic">🔭</span><span class="nlb">Keşfet</span></button><button class="nbt on"><span class="nic">📚</span><span class="nlb" style="color:var(--t)">Alıştırma</span></button><button class="nbt" onclick="go('messages',null)"><span class="nic">💬</span><span class="nlb">Mesajlar</span></button><button class="nbt" onclick="go('profile',null)"><span class="nic">👤</span><span class="nlb">Profil</span></button></div>
+  </div>
+
+  <!-- ═══ MESSAGES ═══ -->
+  <div class="sc" id="sc-messages" style="background:var(--bg)">
+    <div class="sc-hdr"><button class="back-btn" onclick="go('home',null)">←</button><h2>Mesajlar</h2><span style="cursor:pointer">✏️</span></div>
+    <div style="padding:9px 14px;border-bottom:1px solid var(--b);flex-shrink:0;"><input style="width:100%;background:var(--c2);border:1px solid var(--b);border-radius:10px;padding:8px 11px;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;" placeholder="Ara..."></div>
+    <div style="flex:1;overflow-y:auto;">
+      <div class="conv-item"><div style="position:relative;flex-shrink:0;"><div class="conv-av" style="background:rgba(45,212,191,.12);color:var(--t);">E</div><div class="conv-online"></div></div><div style="flex:1;min-width:0;"><div style="display:flex;justify-content:space-between;"><span style="font-size:13px;font-weight:700;color:var(--tx);">Elif Kaya</span><span style="font-size:9px;color:var(--mu);">14:23</span></div><div style="font-size:11px;color:var(--mu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Harika çalışma! Devam et 🎸</div></div><div style="width:18px;height:18px;border-radius:9px;background:var(--t);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">2</div></div>
+      <div class="conv-item"><div style="position:relative;flex-shrink:0;"><div class="conv-av" style="background:rgba(56,189,248,.12);color:#38bdf8;">M</div></div><div style="flex:1;min-width:0;"><div style="display:flex;justify-content:space-between;"><span style="font-size:13px;font-weight:700;color:var(--tx);">Mert Aydın</span><span style="font-size:9px;color:var(--mu);">12:05</span></div><div style="font-size:11px;color:var(--mu);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">O akordu ben de çalıştım</div></div><div style="width:18px;height:18px;border-radius:9px;background:var(--t);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">1</div></div>
+      <div class="conv-item"><div style="position:relative;flex-shrink:0;"><div class="conv-av" style="background:rgba(168,85,247,.12);color:#a855f7;">S</div><div class="conv-online"></div></div><div style="flex:1;min-width:0;"><div style="display:flex;justify-content:space-between;"><span style="font-size:13px;font-weight:700;color:var(--tx);">Seda Bulut</span><span style="font-size:9px;color:var(--mu);">Dün</span></div><div style="font-size:11px;color:var(--mu);margin-top:2px;">Makam dersi için uygun olur</div></div></div>
+      <div class="conv-item"><div style="position:relative;flex-shrink:0;"><div class="conv-av" style="background:rgba(245,158,11,.12);color:#f59e0b;">C</div></div><div style="flex:1;min-width:0;"><div style="display:flex;justify-content:space-between;"><span style="font-size:13px;font-weight:700;color:var(--tx);">Can Tuncer</span><span style="font-size:9px;color:var(--mu);">Dün</span></div><div style="font-size:11px;color:var(--mu);margin-top:2px;">Yarın prova var mı?</div></div></div>
+    </div>
+    <div class="bnav"><button class="nbt" onclick="go('home',null)"><span class="nic">🏠</span><span class="nlb">Ana Sayfa</span></button><button class="nbt" onclick="go('feed',null)"><span class="nic">🔭</span><span class="nlb">Keşfet</span></button><button class="nbt" onclick="go('metro',null)"><span class="nic">🎵</span><span class="nlb">Metronom</span></button><button class="nbt on"><span class="nic">💬</span><span class="nlb" style="color:var(--t)">Mesajlar</span></button><button class="nbt" onclick="go('profile',null)"><span class="nic">👤</span><span class="nlb">Profil</span></button></div>
+  </div>
+
+  <!-- ═══ PROFILE ═══ -->
+  <div class="sc" id="sc-profile" style="background:var(--bg)">
+    <div style="flex:1;overflow-y:auto;">
+      <div class="profile-cover"><div class="profile-av">A</div><button style="position:absolute;bottom:8px;right:14px;padding:6px 13px;background:var(--c);border:1.5px solid var(--b2);border-radius:10px;font-size:11px;font-weight:700;color:var(--tx);cursor:pointer;" onclick="go('settings',null)">⚙️ Ayarlar</button></div>
+      <div style="padding:44px 18px 14px;">
+        <div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--tx);margin-bottom:2px;">Ahmet Yılmaz</div>
+        <div style="font-size:11px;color:var(--t);font-weight:700;margin-bottom:5px;">⭐ Doğrulanmış Eğitmen</div>
+        <div style="font-size:11px;color:var(--mu);line-height:1.7;margin-bottom:13px;">Gitarist & Eğitmen · İstanbul 🎸</div>
+        <div style="display:flex;gap:18px;margin-bottom:14px;">
+          <div style="text-align:center;"><div style="font-size:17px;font-weight:800;color:var(--tx);">248</div><div style="font-size:9px;color:var(--mu);">Takipçi</div></div>
+          <div style="text-align:center;"><div style="font-size:17px;font-weight:800;color:var(--tx);">184</div><div style="font-size:9px;color:var(--mu);">Takip</div></div>
+          <div style="text-align:center;"><div style="font-size:17px;font-weight:800;color:var(--tx);">34</div><div style="font-size:9px;color:var(--mu);">Gönderi</div></div>
+        </div>
+      </div>
+      <div style="display:flex;border-bottom:1px solid var(--b);">
+        <div class="ptab on" id="pt-posts" onclick="switchProfile('posts')">📷 Gönderiler</div>
+        <div class="ptab" id="pt-inst" onclick="switchProfile('inst')">🎸 Enstrümanlar</div>
+      </div>
+      <div id="p-posts"><div style="display:flex;flex-wrap:wrap;gap:2px;padding:2px;"><div class="grid-item">🎸</div><div class="grid-item">🎵</div><div class="grid-item">🎶</div><div class="grid-item">📷</div><div class="grid-item">🎼</div><div class="grid-item">🎸</div></div></div>
+      <div id="p-inst" style="display:none;padding:12px;display:none;flex-direction:column;gap:7px;">
+        <div style="display:flex;align-items:center;gap:12px;background:var(--c);border:1px solid var(--b);border-radius:12px;padding:11px;"><span style="font-size:24px;">🎸</span><div><div style="font-size:13px;font-weight:700;color:var(--tx);">Gitar</div><div style="font-size:10px;color:var(--mu);">⚡ İleri Seviye</div></div></div>
+        <div style="display:flex;align-items:center;gap:12px;background:var(--c);border:1px solid var(--b);border-radius:12px;padding:11px;"><span style="font-size:24px;">🎹</span><div><div style="font-size:13px;font-weight:700;color:var(--tx);">Piyano</div><div style="font-size:10px;color:var(--mu);">🔥 Orta Seviye</div></div></div>
+      </div>
+    </div>
+    <div class="bnav"><button class="nbt" onclick="go('home',null)"><span class="nic">🏠</span><span class="nlb">Ana Sayfa</span></button><button class="nbt" onclick="go('feed',null)"><span class="nic">🔭</span><span class="nlb">Keşfet</span></button><button class="nbt" onclick="go('metro',null)"><span class="nic">🎵</span><span class="nlb">Metronom</span></button><button class="nbt" onclick="go('messages',null)"><span class="nic">💬</span><span class="nlb">Mesajlar</span></button><button class="nbt on"><span class="nic">👤</span><span class="nlb" style="color:var(--t)">Profil</span></button></div>
+  </div>
+
+  <!-- ═══ AI COACH ═══ -->
+  <div class="sc" id="sc-coach" style="background:var(--bg)">
+    <div class="sc-hdr">
+      <button class="back-btn" onclick="go('home',null)">←</button>
+      <div class="coach-av">🎼</div>
+      <div style="flex:1;margin-left:2px;"><div style="font-size:14px;font-weight:700;color:var(--tx);">Maestro</div><div style="display:flex;align-items:center;gap:4px;margin-top:1px;"><div style="width:6px;height:6px;border-radius:3px;background:var(--ok);box-shadow:0 0 5px var(--ok);"></div><div style="font-size:9px;color:var(--ok);font-weight:700;">AI Müzik Koçu • Aktif</div></div></div>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:10px 12px 6px;display:flex;flex-direction:column;gap:8px;" id="coachMsgs">
+      <div class="msg-row"><div class="msg-avc ai">🎼</div><div><div style="font-size:7px;font-weight:700;color:var(--t);letter-spacing:.5px;margin-bottom:3px;">MAESTRO</div><div class="bubble ai">Merhaba! 🎵 Müzik teorisi, enstrüman tekniği veya Türk müziği makamları hakkında her soruyu sorabilirsin!</div><div style="font-size:7px;color:var(--mu);margin-top:3px;">09:00</div></div></div>
+      <div class="msg-row user"><div class="msg-avc user">A</div><div><div class="bubble user">Am pentatonik gam nedir?</div><div style="font-size:7px;color:var(--mu);margin-top:3px;text-align:right;">09:01</div></div></div>
+      <div class="msg-row"><div class="msg-avc ai">🎼</div><div><div style="font-size:7px;font-weight:700;color:var(--t);letter-spacing:.5px;margin-bottom:3px;">MAESTRO</div><div class="bubble ai">Am pentatonik: A–C–D–E–G 🎸 Blues ve rock sololarının temeli! Gitarda 5. pozisyonda kolayca öğrenebilirsin.</div><div style="font-size:7px;color:var(--mu);margin-top:3px;">09:01</div></div></div>
+    </div>
+    <div style="display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--b);overflow-x:auto;flex-shrink:0;" id="coachSug">
+      <div class="sug-chip" onclick="sendCoach('Hüseyni makamını açıkla')">🪕 Hüseyni</div>
+      <div class="sug-chip" onclick="sendCoach('Günlük pratik rutini öner')">🎯 Rutin</div>
+      <div class="sug-chip" onclick="sendCoach('Barmak nasıl yapılır?')">🎸 Barmak</div>
+      <div class="sug-chip" onclick="sendCoach('Nota okumayı nasıl öğrenirim?')">📝 Nota</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:7px;padding:8px 10px 26px;border-top:1px solid var(--b);flex-shrink:0;">
+      <input style="flex:1;background:var(--c2);border:1px solid var(--b);border-radius:13px;padding:8px 11px;color:var(--tx);font-family:'DM Sans',sans-serif;font-size:12px;outline:none;" placeholder="Müzik hakkında bir şey sor..." id="coachInp" onkeydown="if(event.key==='Enter')sendCoach()">
+      <button style="width:32px;height:32px;border-radius:16px;background:linear-gradient(135deg,var(--t),var(--t2));border:none;color:#fff;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px var(--gl);" onclick="sendCoach()">↑</button>
+    </div>
+  </div>
+
+  <!-- ═══ BADGES ═══ -->
+  <div class="sc" id="sc-badges" style="background:var(--bg)">
+    <div class="sc-hdr"><button class="back-btn" onclick="go('home',null)">←</button><h2>Başarılar</h2><div style="padding:3px 9px;background:rgba(45,212,191,.1);border:1px solid rgba(45,212,191,.18);border-radius:10px;font-size:10px;font-weight:700;color:var(--t);" id="bdgCount">6/14</div></div>
+    <div style="display:flex;border-bottom:1px solid var(--b);flex-shrink:0;"><div class="bitab on" id="bi-b" onclick="switchBdgTab('b')">🏅 Rozetler</div><div class="bitab" id="bi-lb" onclick="switchBdgTab('lb')">🏆 Liderlik</div></div>
+    <div style="flex:1;overflow-y:auto;padding:11px;" id="bdgBody">
+      <!-- xp card -->
+      <div style="display:flex;align-items:center;gap:11px;background:var(--c);border:1px solid var(--b);border-radius:13px;padding:11px;margin-bottom:9px;">
+        <div class="xp-lv"><div style="font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--t);line-height:1;" id="bdgLv">4</div><div style="font-size:6px;font-weight:700;color:var(--t);letter-spacing:.5px;">SEVİYE</div></div>
+        <div style="flex:1;"><div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:4px;"><span style="font-weight:700;color:var(--t);" id="bdgXpC">250 XP</span><span style="color:var(--mu);" id="bdgXpN">320 XP</span></div><div class="xp-bar-bg"><div class="xp-bar-f" id="bdgXpBar" style="width:78%"></div></div><div style="font-size:8px;color:var(--mu);margin-top:3px;" id="bdgXpTot">Toplam: 450 XP</div></div>
+      </div>
+      <!-- stats -->
+      <div style="display:flex;gap:6px;margin-bottom:9px;">
+        <div style="flex:1;background:var(--c);border:1px solid var(--b);border-radius:10px;padding:7px;text-align:center;"><div style="font-size:7px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;">Seri</div><div style="font-size:15px;font-weight:800;color:var(--t);margin:2px 0;line-height:1;">7🔥</div><div style="font-size:7px;color:var(--mu);">gün</div></div>
+        <div style="flex:1;background:var(--c);border:1px solid var(--b);border-radius:10px;padding:7px;text-align:center;"><div style="font-size:7px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;">Rozetler</div><div style="font-size:15px;font-weight:800;color:var(--t);margin:2px 0;line-height:1;" id="bdgCnt">6</div><div style="font-size:7px;color:var(--mu);">kazanıldı</div></div>
+        <div style="flex:1;background:var(--c);border:1px solid var(--b);border-radius:10px;padding:7px;text-align:center;"><div style="font-size:7px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;">Haftalık</div><div style="font-size:15px;font-weight:800;color:var(--t);margin:2px 0;line-height:1;">320</div><div style="font-size:7px;color:var(--mu);">XP</div></div>
+        <div style="flex:1;background:var(--c);border:1px solid var(--b);border-radius:10px;padding:7px;text-align:center;"><div style="font-size:7px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;">Pratik</div><div style="font-size:15px;font-weight:800;color:var(--t);margin:2px 0;line-height:1;">12</div><div style="font-size:7px;color:var(--mu);">sa</div></div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;" id="bdgGrid"></div>
+    </div>
+  </div>
+
+  <!-- ═══ EAR TRAINING ═══ -->
+  <div class="sc" id="sc-eartraining" style="background:var(--bg)">
+    <div class="sc-hdr"><button class="back-btn" onclick="go('home',null)">←</button><h2>Kulak Eğitimi</h2><span>👂</span></div>
+    <!-- Mode tabs -->
+    <div style="display:flex;border-bottom:1px solid var(--b);flex-shrink:0;">
+      <div class="ptab on" id="et-nota" onclick="etSetMode('nota')">🎵 Nota Tahmini</div>
+      <div class="ptab" id="et-akor" onclick="etSetMode('akor')">🎸 Akor Tahmini</div>
+    </div>
+    <div style="flex:1;overflow-y:auto;padding:16px 14px 30px;">
+      <!-- Score bar -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <div style="background:var(--c);border:1px solid var(--b);border-radius:11px;padding:8px 14px;display:flex;align-items:center;gap:8px;">
+          <span style="font-size:16px;">🏆</span>
+          <div><div style="font-size:8px;color:var(--mu);">PUAN</div><div style="font-size:16px;font-weight:800;color:var(--t);" id="etScore">0</div></div>
+        </div>
+        <div style="background:var(--c);border:1px solid var(--b);border-radius:11px;padding:8px 14px;display:flex;align-items:center;gap:8px;">
+          <span style="font-size:16px;">✅</span>
+          <div><div style="font-size:8px;color:var(--mu);">DOĞRU</div><div style="font-size:16px;font-weight:800;color:var(--ok);" id="etCorrect">0</div></div>
+        </div>
+        <div style="background:var(--c);border:1px solid var(--b);border-radius:11px;padding:8px 14px;display:flex;align-items:center;gap:8px;">
+          <span style="font-size:16px;">❌</span>
+          <div><div style="font-size:8px;color:var(--mu);">YANLIŞ</div><div style="font-size:16px;font-weight:800;color:var(--dn);" id="etWrong">0</div></div>
+        </div>
+      </div>
+      <!-- Question card -->
+      <div style="background:linear-gradient(135deg,rgba(45,212,191,.07),rgba(20,184,166,.03));border:1.5px solid rgba(45,212,191,.2);border-radius:18px;padding:22px 16px;text-align:center;margin-bottom:18px;">
+        <div style="font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--mu);margin-bottom:12px;" id="etQuestion">Sesi dinle ve tahmin et</div>
+        <button class="et-play-btn" id="etPlayBtn" onclick="etPlay()">
+          <span style="font-size:28px;">🔊</span>
+          <div style="font-size:12px;font-weight:700;margin-top:4px;" id="etPlayLabel">Oynat</div>
+        </button>
+        <div style="font-size:10px;color:var(--mu);margin-top:10px;" id="etFeedback">Butona bas, sesi dinle ve tahmin et!</div>
+      </div>
+      <!-- Choices grid -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;" id="etChoices"></div>
+      <!-- Next button -->
+      <button id="etNextBtn" onclick="etNext()" style="display:none;width:100%;padding:12px;background:linear-gradient(135deg,var(--t),var(--t2));border:none;border-radius:13px;color:#fff;font-size:13px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;box-shadow:0 4px 14px var(--gl);">Sonraki Soru →</button>
+    </div>
+    <div class="bnav"><button class="nbt" onclick="go('home',null)"><span class="nic">🏠</span><span class="nlb">Ana Sayfa</span></button><button class="nbt" onclick="go('feed',null)"><span class="nic">🔭</span><span class="nlb">Keşfet</span></button><button class="nbt" onclick="go('exercises',null)"><span class="nic">📚</span><span class="nlb">Alıştırma</span></button><button class="nbt" onclick="go('messages',null)"><span class="nic">💬</span><span class="nlb">Mesajlar</span></button><button class="nbt" onclick="go('profile',null)"><span class="nic">👤</span><span class="nlb">Profil</span></button></div>
+  </div>
+
+  <!-- ═══ DAILY QUESTS ═══ -->
+  <div class="sc" id="sc-quests" style="background:var(--bg)">
+    <div class="sc-hdr"><button class="back-btn" onclick="go('home',null)">←</button><h2>Günlük Görevler</h2><span>📋</span></div>
+    <div style="flex:1;overflow-y:auto;padding:14px 14px 30px;">
+      <!-- Header summary -->
+      <div style="background:linear-gradient(135deg,rgba(45,212,191,.08),rgba(20,184,166,.04));border:1.5px solid rgba(45,212,191,.18);border-radius:16px;padding:14px;margin-bottom:16px;display:flex;align-items:center;gap:14px;">
+        <div style="font-size:36px;">📋</div>
+        <div style="flex:1;">
+          <div style="font-size:13px;font-weight:700;color:var(--tx);margin-bottom:3px;">Bugünün Görevleri</div>
+          <div style="font-size:10px;color:var(--mu);margin-bottom:7px;" id="questSummaryTxt">0 / 3 tamamlandı</div>
+          <div style="height:5px;background:var(--c2);border-radius:3px;overflow:hidden;"><div id="questOverallBar" style="height:100%;background:linear-gradient(90deg,var(--t),var(--t2));border-radius:3px;width:0%;transition:width .4s;"></div></div>
+        </div>
+      </div>
+      <!-- Quest cards -->
+      <div style="display:flex;flex-direction:column;gap:10px;" id="questList"></div>
+    </div>
+    <div class="bnav"><button class="nbt" onclick="go('home',null)"><span class="nic">🏠</span><span class="nlb">Ana Sayfa</span></button><button class="nbt" onclick="go('feed',null)"><span class="nic">🔭</span><span class="nlb">Keşfet</span></button><button class="nbt on"><span class="nic">📋</span><span class="nlb" style="color:var(--t)">Görevler</span></button><button class="nbt" onclick="go('messages',null)"><span class="nic">💬</span><span class="nlb">Mesajlar</span></button><button class="nbt" onclick="go('profile',null)"><span class="nic">👤</span><span class="nlb">Profil</span></button></div>
+  </div>
+
+  <!-- ═══ PRACTICE TRACKER ═══ -->
+  <div class="sc" id="sc-practice" style="background:var(--bg)">
+    <div class="sc-hdr"><button class="back-btn" onclick="go('home',null)">←</button><h2>Pratik Takip</h2><span>⏱</span></div>
+
+    <!-- Tabs: Zamanlayıcı / İstatistik -->
+    <div style="display:flex;border-bottom:1px solid var(--b);flex-shrink:0;">
+      <div class="ptab on" id="prt-timer" onclick="switchPracticeTab('timer')">⏱ Zamanlayıcı</div>
+      <div class="ptab" id="prt-stats" onclick="switchPracticeTab('stats')">📊 İstatistik</div>
+    </div>
+
+    <!-- ── TIMER TAB ── -->
+    <div id="pr-timer" style="flex:1;overflow-y:auto;padding:16px 14px 30px;">
+
+      <!-- Enstrüman seçici -->
+      <div style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-bottom:8px;">Enstrüman</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;" id="prInstBtns">
+        <button class="ts-btn on" onclick="prSetInst('🎸','Gitar',this)">🎸 Gitar</button>
+        <button class="ts-btn" onclick="prSetInst('🎹','Piyano',this)">🎹 Piyano</button>
+        <button class="ts-btn" onclick="prSetInst('🪕','Bağlama',this)">🪕 Bağlama</button>
+        <button class="ts-btn" onclick="prSetInst('🎻','Keman',this)">🎻 Keman</button>
+        <button class="ts-btn" onclick="prSetInst('🥁','Davul',this)">🥁 Davul</button>
+        <button class="ts-btn" onclick="prSetInst('🎺','Trompet',this)">🎺 Trompet</button>
+        <button class="ts-btn" onclick="prSetInst('🎷','Saksafon',this)">🎷 Saksafon</button>
+        <button class="ts-btn" onclick="prSetInst('🪗','Akordeon',this)">🪗 Akordeon</button>
+        <button class="ts-btn" onclick="prSetInst('🎙️','Vokal',this)">🎙️ Vokal</button>
+        <button class="ts-btn" onclick="prSetInst('🎵','Bas Gitar',this)">🎵 Bas Gitar</button>
+        <button class="ts-btn" onclick="prSetInst('🪘','Perküsyon',this)">🪘 Perküsyon</button>
+        <button class="ts-btn" onclick="prSetInst('🎼','Müzik Teorisi',this)">🎼 Teori</button>
+      </div>
+
+      <!-- Büyük zamanlayıcı display -->
+      <div style="background:linear-gradient(135deg,rgba(45,212,191,.07),rgba(20,184,166,.03));border:1.5px solid rgba(45,212,191,.18);border-radius:22px;padding:24px 16px;text-align:center;margin-bottom:14px;position:relative;overflow:hidden;">
+        <div style="position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 50% 100%,rgba(45,212,191,.08),transparent);pointer-events:none;"></div>
+        <!-- Günlük hedef bar -->
+        <div style="font-size:8px;color:var(--mu);margin-bottom:8px;letter-spacing:.5px;">GÜNLÜK HEDEF</div>
+        <div style="height:4px;background:var(--c2);border-radius:2px;margin:0 20px 16px;overflow:hidden;">
+          <div id="prGoalBar" style="height:100%;background:linear-gradient(90deg,var(--t),var(--t2));border-radius:2px;width:0%;transition:width .5s;"></div>
+        </div>
+        <!-- Süre -->
+        <div style="font-family:'Playfair Display',serif;font-size:58px;font-weight:700;color:var(--t);line-height:1;text-shadow:0 0 40px rgba(45,212,191,.3);letter-spacing:-2px;" id="prDisplay">00:00</div>
+        <div style="font-size:10px;color:var(--mu);margin-top:8px;" id="prInstLabel">🎸 Gitar</div>
+        <!-- Nabız animasyonu - aktifken görünür -->
+        <div id="prPulse" style="position:absolute;inset:0;border-radius:22px;border:2px solid var(--t);opacity:0;pointer-events:none;"></div>
+      </div>
+
+      <!-- Play/Pause / Reset butonları -->
+      <div style="display:flex;gap:10px;margin-bottom:16px;">
+        <button id="prPlayBtn" onclick="prToggle()" style="flex:2;padding:16px;background:linear-gradient(135deg,var(--t),var(--t2));border:none;border-radius:16px;color:#fff;font-size:22px;cursor:pointer;box-shadow:0 6px 20px var(--gl);transition:transform .15s;">▶</button>
+        <button onclick="prReset()" style="flex:1;padding:16px;background:var(--c);border:1.5px solid var(--b);border-radius:16px;color:var(--mu);font-size:18px;cursor:pointer;">↺</button>
+        <button onclick="prSave()" id="prSaveBtn" style="flex:1;padding:16px;background:var(--c);border:1.5px solid var(--b);border-radius:16px;color:var(--mu);font-size:18px;cursor:pointer;display:none;">💾</button>
+      </div>
+
+      <!-- Manuel giriş -->
+      <div style="background:var(--c);border:1px solid var(--b);border-radius:16px;padding:14px;margin-bottom:14px;">
+        <div style="font-size:11px;font-weight:700;color:var(--tx);margin-bottom:10px;">✍️ Manuel Giriş</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+          <div style="flex:1;text-align:center;">
+            <div style="font-size:8px;color:var(--mu);margin-bottom:4px;">SAAT</div>
+            <div style="display:flex;align-items:center;gap:5px;justify-content:center;">
+              <button onclick="prManualAdj('h',-1)" style="width:26px;height:26px;border-radius:8px;background:var(--c2);border:1px solid var(--b);color:var(--tx);font-size:14px;cursor:pointer;">−</button>
+              <div style="font-size:20px;font-weight:800;color:var(--t);min-width:24px;text-align:center;" id="prManH">0</div>
+              <button onclick="prManualAdj('h',1)" style="width:26px;height:26px;border-radius:8px;background:var(--c2);border:1px solid var(--b);color:var(--tx);font-size:14px;cursor:pointer;">+</button>
+            </div>
+          </div>
+          <div style="font-size:20px;color:var(--mu);font-weight:300;">:</div>
+          <div style="flex:1;text-align:center;">
+            <div style="font-size:8px;color:var(--mu);margin-bottom:4px;">DAKİKA</div>
+            <div style="display:flex;align-items:center;gap:5px;justify-content:center;">
+              <button onclick="prManualAdj('m',-5)" style="width:26px;height:26px;border-radius:8px;background:var(--c2);border:1px solid var(--b);color:var(--tx);font-size:14px;cursor:pointer;">−</button>
+              <div style="font-size:20px;font-weight:800;color:var(--t);min-width:24px;text-align:center;" id="prManM">0</div>
+              <button onclick="prManualAdj('m',5)" style="width:26px;height:26px;border-radius:8px;background:var(--c2);border:1px solid var(--b);color:var(--tx);font-size:14px;cursor:pointer;">+</button>
+            </div>
+          </div>
+        </div>
+        <button onclick="prManualSave()" class="btn-prim" style="width:100%;padding:11px;font-size:12px;">Kaydet</button>
+      </div>
+
+      <!-- Günlük hedef ayarı -->
+      <div style="background:var(--c);border:1px solid var(--b);border-radius:14px;padding:12px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div style="font-size:11px;font-weight:700;color:var(--tx);">🎯 Günlük Hedef</div>
+          <div style="font-size:13px;font-weight:800;color:var(--t);" id="prGoalLabel">30 dk</div>
+        </div>
+        <div style="display:flex;gap:6px;">
+          <button class="ts-btn" onclick="prSetGoal(15,this)">15 dk</button>
+          <button class="ts-btn on" onclick="prSetGoal(30,this)">30 dk</button>
+          <button class="ts-btn" onclick="prSetGoal(45,this)">45 dk</button>
+          <button class="ts-btn" onclick="prSetGoal(60,this)">1 sa</button>
+        </div>
+      </div>
+
+      <!-- Haftalık hedef ilerleme -->
+      <div style="background:var(--c);border:1px solid var(--b);border-radius:14px;padding:12px;margin-bottom:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div style="font-size:11px;font-weight:700;color:var(--tx);">📅 Haftalık Hedef</div>
+          <div style="font-size:9px;font-weight:700;" id="prWeekPct" style="color:var(--t);">%0</div>
+        </div>
+        <!-- 7 gün gözleri -->
+        <div style="display:flex;gap:4px;margin-bottom:10px;" id="prWeekDots"></div>
+        <!-- Toplam bar -->
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+          <div style="font-size:9px;color:var(--mu);" id="prWeekActual">0 dk</div>
+          <div style="font-size:9px;color:var(--mu);" id="prWeekTarget">Hedef: 210 dk</div>
+        </div>
+        <div style="height:7px;background:var(--c2);border-radius:4px;overflow:hidden;">
+          <div id="prWeekBar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--t),var(--t2));border-radius:4px;transition:width .5s;"></div>
+        </div>
+      </div>
+
+      <!-- Metronom & Tuner entegrasyonu -->
+      <div style="background:linear-gradient(135deg,rgba(45,212,191,.06),rgba(20,184,166,.03));border:1.5px solid rgba(45,212,191,.18);border-radius:14px;padding:12px;">
+        <div style="font-size:11px;font-weight:700;color:var(--tx);margin-bottom:4px;">🔗 Araç Entegrasyonu</div>
+        <div style="font-size:10px;color:var(--mu);margin-bottom:10px;">Metronom veya Tuner'ı açarsan zamanlayıcı arka planda çalışmaya devam eder.</div>
+        <div style="display:flex;gap:8px;">
+          <button onclick="prLaunchTool('metro')" style="flex:1;padding:10px;background:var(--c);border:1.5px solid var(--b);border-radius:11px;color:var(--tx);font-size:11px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><span>🎵</span> Metronom</button>
+          <button onclick="prLaunchTool('tuner')" style="flex:1;padding:10px;background:var(--c);border:1.5px solid var(--b);border-radius:11px;color:var(--tx);font-size:11px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><span>🎸</span> Tuner</button>
+          <button onclick="prLaunchTool('exercises')" style="flex:1;padding:10px;background:var(--c);border:1.5px solid var(--b);border-radius:11px;color:var(--tx);font-size:11px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;"><span>📚</span> Alıştırma</button>
+        </div>
+        <!-- Aktif gösterge -->
+        <div id="prToolActive" style="display:none;margin-top:10px;padding:8px 10px;background:rgba(45,212,191,.08);border:1px solid var(--b2);border-radius:10px;display:none;align-items:center;gap:8px;">
+          <div style="width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok);flex-shrink:0;animation:gpulse 1.4s ease-in-out infinite;"></div>
+          <div style="font-size:10px;color:var(--tx);" id="prToolActiveLabel">Zamanlayıcı çalışıyor...</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STATS TAB ── -->
+    <div id="pr-stats" style="display:none;flex:1;overflow-y:auto;padding:16px 14px 30px;">
+
+      <!-- Özet kartlar -->
+      <div style="display:flex;gap:7px;margin-bottom:14px;">
+        <div style="flex:1;background:var(--c);border:1px solid var(--b);border-radius:13px;padding:10px;text-align:center;">
+          <div style="font-size:7px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Bugün</div>
+          <div style="font-size:18px;font-weight:800;color:var(--t);line-height:1;" id="statToday">0</div>
+          <div style="font-size:8px;color:var(--mu);margin-top:2px;">dk</div>
+        </div>
+        <div style="flex:1;background:var(--c);border:1px solid var(--b);border-radius:13px;padding:10px;text-align:center;">
+          <div style="font-size:7px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Bu Hafta</div>
+          <div style="font-size:18px;font-weight:800;color:var(--t);line-height:1;" id="statWeek">0</div>
+          <div style="font-size:8px;color:var(--mu);margin-top:2px;">dk</div>
+        </div>
+        <div style="flex:1;background:var(--c);border:1px solid var(--b);border-radius:13px;padding:10px;text-align:center;">
+          <div style="font-size:7px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Seri</div>
+          <div style="font-size:18px;font-weight:800;color:var(--wn);line-height:1;" id="statStreak">0</div>
+          <div style="font-size:8px;color:var(--mu);margin-top:2px;">🔥 gün</div>
+        </div>
+        <div style="flex:1;background:var(--c);border:1px solid var(--b);border-radius:13px;padding:10px;text-align:center;">
+          <div style="font-size:7px;color:var(--mu);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Toplam</div>
+          <div style="font-size:18px;font-weight:800;color:var(--t);line-height:1;" id="statTotal">0</div>
+          <div style="font-size:8px;color:var(--mu);margin-top:2px;">sa</div>
+        </div>
+      </div>
+
+      <!-- Haftalık hedef ilerleme (stats) -->
+      <div style="background:var(--c);border:1px solid var(--b);border-radius:16px;padding:14px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div style="font-size:11px;font-weight:700;color:var(--tx);">📅 Haftalık Hedef İlerlemesi</div>
+          <div style="font-size:11px;font-weight:800;" id="statWeekPct">%0</div>
+        </div>
+        <div style="display:flex;gap:4px;margin-bottom:10px;" id="statWeekDots"></div>
+        <div style="height:8px;background:var(--c2);border-radius:4px;overflow:hidden;margin-bottom:6px;">
+          <div id="statWeekBar" style="height:100%;width:0%;background:linear-gradient(90deg,var(--t),var(--t2));border-radius:4px;transition:width .6s;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;">
+          <div style="font-size:9px;color:var(--mu);" id="statWeekActual">0 dk tamamlandı</div>
+          <div style="font-size:9px;color:var(--mu);" id="statWeekTarget2">Hedef: 210 dk</div>
+        </div>
+      </div>
+
+      <!-- Grafik: Periyot seçimi + bar chart -->
+      <div style="background:var(--c);border:1px solid var(--b);border-radius:16px;padding:14px;margin-bottom:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <div style="font-size:11px;font-weight:700;color:var(--tx);">Pratik Geçmişi</div>
+          <div style="display:flex;gap:4px;" id="prPeriodBtns">
+            <button class="ts-btn on" style="padding:4px 9px;font-size:9px;" onclick="prSetPeriod('week',this)">Hafta</button>
+            <button class="ts-btn" style="padding:4px 9px;font-size:9px;" onclick="prSetPeriod('month',this)">Ay</button>
+          </div>
+        </div>
+        <!-- Bar chart -->
+        <div style="display:flex;align-items:flex-end;gap:4px;height:80px;margin-bottom:6px;" id="prBarChart"></div>
+        <!-- Day labels -->
+        <div style="display:flex;gap:4px;" id="prBarLabels"></div>
+      </div>
+
+      <!-- Enstrüman dağılımı -->
+      <div style="background:var(--c);border:1px solid var(--b);border-radius:16px;padding:14px;margin-bottom:14px;">
+        <div style="font-size:11px;font-weight:700;color:var(--tx);margin-bottom:12px;">Enstrüman Dağılımı</div>
+        <div id="prInstChart"></div>
+      </div>
+
+      <!-- Son pratikler -->
+      <div style="background:var(--c);border:1px solid var(--b);border-radius:16px;padding:14px;">
+        <div style="font-size:11px;font-weight:700;color:var(--tx);margin-bottom:10px;">Son Pratikler</div>
+        <div id="prHistory" style="display:flex;flex-direction:column;gap:7px;"></div>
+      </div>
+    </div>
+
+    <div class="bnav">
+      <button class="nbt" onclick="go('home',null)"><span class="nic">🏠</span><span class="nlb">Ana Sayfa</span></button>
+      <button class="nbt" onclick="go('feed',null)"><span class="nic">🔭</span><span class="nlb">Keşfet</span></button>
+      <button class="nbt on"><span class="nic">⏱</span><span class="nlb" style="color:var(--t)">Pratik</span></button>
+      <button class="nbt" onclick="go('messages',null)"><span class="nic">💬</span><span class="nlb">Mesajlar</span></button>
+      <button class="nbt" onclick="go('profile',null)"><span class="nic">👤</span><span class="nlb">Profil</span></button>
+    </div>
+  </div>
+
+  <!-- ═══ SETTINGS ═══ -->
+  <div class="sc" id="sc-settings" style="background:var(--bg)">
+    <div class="sc-hdr"><button class="back-btn" onclick="go('profile',null)">←</button><h2>Ayarlar</h2><span>⚙️</span></div>
+    <div style="flex:1;overflow-y:auto;padding:14px 14px 80px;">
+
+      <!-- Profil kartı -->
+      <div style="display:flex;align-items:center;gap:13px;background:var(--c);border:1px solid var(--b);border-radius:16px;padding:14px;margin-bottom:18px;cursor:pointer;" onclick="go('profile',null)">
+        <div style="width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,var(--t),var(--t2));display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:#fff;flex-shrink:0;">A</div>
+        <div style="flex:1;"><div style="font-size:14px;font-weight:700;color:var(--tx);">Ahmet Yılmaz</div><div style="font-size:11px;color:var(--mu);margin-top:2px;">⭐ Doğrulanmış Eğitmen · Profili Düzenle</div></div>
+        <span style="color:var(--mu);">›</span>
+      </div>
+
+      <!-- Bildirimler -->
+      <div style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-bottom:8px;">🔔 Bildirimler</div>
+      <div style="background:var(--c);border:1px solid var(--b);border-radius:14px;overflow:hidden;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;"><span style="font-size:12px;color:var(--tx);">📢 Push Bildirimleri</span><div class="sett-tog on" onclick="this.classList.toggle('on')"></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);"><span style="font-size:12px;color:var(--tx);">❤️ Beğeni Bildirimleri</span><div class="sett-tog on" onclick="this.classList.toggle('on')"></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);"><span style="font-size:12px;color:var(--tx);">💬 Yorum Bildirimleri</span><div class="sett-tog on" onclick="this.classList.toggle('on')"></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);"><span style="font-size:12px;color:var(--tx);">👥 Takip Bildirimleri</span><div class="sett-tog" onclick="this.classList.toggle('on')"></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);"><span style="font-size:12px;color:var(--tx);">🏆 Rozet Bildirimleri</span><div class="sett-tog on" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+
+      <!-- Uygulama -->
+      <div style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-bottom:8px;">📱 Uygulama</div>
+      <div style="background:var(--c);border:1px solid var(--b);border-radius:14px;overflow:hidden;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;">
+          <span style="font-size:12px;color:var(--tx);">🌍 Dil</span>
+          <span style="font-size:11px;font-weight:700;color:var(--t);">Türkçe ›</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);">
+          <span style="font-size:12px;color:var(--tx);">🎨 Tema Rengi</span>
+          <div style="display:flex;gap:7px;">
+            <div class="tdot on" style="background:#2dd4bf;" onclick="pickTheme(this,'#2dd4bf','#14b8a6')"></div>
+            <div class="tdot" style="background:#818cf8;" onclick="pickTheme(this,'#818cf8','#6366f1')"></div>
+            <div class="tdot" style="background:#f472b6;" onclick="pickTheme(this,'#f472b6','#ec4899')"></div>
+            <div class="tdot" style="background:#fb923c;" onclick="pickTheme(this,'#fb923c','#f97316')"></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);"><span style="font-size:12px;color:var(--tx);">🔊 Ses Efektleri</span><div class="sett-tog on" onclick="this.classList.toggle('on')"></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);"><span style="font-size:12px;color:var(--tx);">📳 Titreşim</span><div class="sett-tog on" onclick="this.classList.toggle('on')"></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);"><span style="font-size:12px;color:var(--tx);">🌙 Karanlık Mod</span><div class="sett-tog on" onclick="this.classList.toggle('on')"></div></div>
+      </div>
+
+      <!-- Gizlilik -->
+      <div style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-bottom:8px;">🔒 Gizlilik & Güvenlik</div>
+      <div style="background:var(--c);border:1px solid var(--b);border-radius:14px;overflow:hidden;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;"><span style="font-size:12px;color:var(--tx);">👁 Profil Görünürlüğü</span><span style="font-size:11px;font-weight:700;color:var(--t);">Herkese Açık ›</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);"><span style="font-size:12px;color:var(--tx);">🔐 İki Faktörlü Doğrulama</span><div class="sett-tog" onclick="this.classList.toggle('on')"></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);"><span style="font-size:12px;color:var(--tx);">📍 Konum Paylaşımı</span><div class="sett-tog" onclick="this.classList.toggle('on')"></div></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);cursor:pointer;"><span style="font-size:12px;color:var(--tx);">🚫 Engellenen Kullanıcılar</span><span style="color:var(--mu);">›</span></div>
+      </div>
+
+      <!-- Pro -->
+      <div style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-bottom:8px;">💎 Abonelik</div>
+      <div style="background:linear-gradient(135deg,rgba(45,212,191,.08),rgba(20,184,166,.04));border:1.5px solid rgba(45,212,191,.22);border-radius:14px;padding:14px;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:9px;">
+          <div><div style="font-size:13px;font-weight:700;color:var(--tx);">YolSahne Pro</div><div style="font-size:10px;color:var(--mu);margin-top:2px;">Şu an ücretsiz plandayı</div></div>
+          <span style="font-size:24px;">💎</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:5px;margin-bottom:11px;">
+          <div style="font-size:10px;color:var(--tx);display:flex;align-items:center;gap:6px;"><span style="color:var(--t);">✓</span>Sınırsız AI Koç kullanımı</div>
+          <div style="font-size:10px;color:var(--tx);display:flex;align-items:center;gap:6px;"><span style="color:var(--t);">✓</span>Gelişmiş analitik & istatistikler</div>
+          <div style="font-size:10px;color:var(--tx);display:flex;align-items:center;gap:6px;"><span style="color:var(--t);">✓</span>Özel rozet & profil çerçeveleri</div>
+          <div style="font-size:10px;color:var(--tx);display:flex;align-items:center;gap:6px;"><span style="color:var(--t);">✓</span>Reklamsız deneyim</div>
+        </div>
+        <button style="width:100%;padding:11px;background:linear-gradient(135deg,var(--t),var(--t2));border:none;border-radius:11px;color:#fff;font-size:12px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;box-shadow:0 4px 12px var(--gl);">Pro'ya Geç — ₺79/ay</button>
+      </div>
+
+      <!-- Destek -->
+      <div style="font-size:8px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--mu);margin-bottom:8px;">💬 Destek</div>
+      <div style="background:var(--c);border:1px solid var(--b);border-radius:14px;overflow:hidden;margin-bottom:16px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;cursor:pointer;"><span style="font-size:12px;color:var(--tx);">📖 Yardım Merkezi</span><span style="color:var(--mu);">›</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);cursor:pointer;"><span style="font-size:12px;color:var(--tx);">📣 Geri Bildirim Gönder</span><span style="color:var(--mu);">›</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);cursor:pointer;"><span style="font-size:12px;color:var(--tx);">⭐ Uygulamayı Değerlendir</span><span style="color:var(--mu);">›</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 14px;border-top:1px solid var(--b);cursor:pointer;"><span style="font-size:12px;color:var(--tx);">📄 Gizlilik Politikası</span><span style="color:var(--mu);">›</span></div>
+      </div>
+
+      <!-- Çıkış -->
+      <button style="width:100%;padding:13px;background:rgba(239,68,68,.08);border:1.5px solid rgba(239,68,68,.25);border-radius:14px;color:var(--dn);font-size:13px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;margin-bottom:10px;" onclick="go('welcome',null)">🚪 Çıkış Yap</button>
+      <div style="text-align:center;font-size:9px;color:var(--mu);">YolSahne v1.0.0 · Made with ❤️ for musicians</div>
+    </div>
+  </div>
+
+</div><!-- /phone -->
+</div><!-- /stage -->
+
+<script>
+// ═══════════════════════════════
+//  NAV
+// ═══════════════════════════════
+const SCREENS=['splash','welcome','login','home','feed','metro','tuner','exercises','messages','profile','coach','badges','settings','eartraining','quests','practice'];
+function go(id,btn){
+  SCREENS.forEach(s=>document.getElementById('sc-'+s)?.classList.remove('on'));
+  document.getElementById('sc-'+id)?.classList.add('on');
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  if(btn) btn.classList.add('on');
+  else document.querySelectorAll('.nb').forEach(b=>{if(b.getAttribute('onclick')?.includes("'"+id+"'")) b.classList.add('on');});
+  if(id==='metro') buildBeats();
+  if(id==='tuner') buildStrings();
+  if(id==='badges') buildBadgeGrid();
+  if(id==='quests') renderQuests();
+  if(id==='eartraining') etNext();
+}
+function togglePw(){const i=document.getElementById('lpw');i.type=i.type==='password'?'text':'password';}
+function followToggle(btn){const f=btn.classList.toggle('following');btn.textContent=f?'✓':'+ Takip';}
+const QUOTES=[{t:'"Müzik, ruhun sesi olmadan dünya sessiz kalırdı."',a:'— Victor Hugo'},{t:'"Müzik evrensel bir dildir."',a:'— Henry Longfellow'},{t:'"Hayat notalardan, müzik ise aralarındaki sessizlikten oluşur."',a:'— Claude Debussy'},{t:'"Müzik olmadan hayat bir hata olurdu."',a:'— Friedrich Nietzsche'}];
+let qi=0;
+function nextQ(){qi=(qi+1)%QUOTES.length;document.getElementById('qtxt').textContent=QUOTES[qi].t;document.getElementById('qauth').textContent=QUOTES[qi].a;}
+function switchProfile(t){['posts','inst'].forEach((k,i)=>{document.getElementById('pt-'+k).className='ptab'+(k===t?' on':'');document.getElementById('p-'+k).style.display=k===t?'block':'none';});}
+
+function pickTheme(dot,c1,c2){
+  document.querySelectorAll('.tdot').forEach(d=>d.classList.remove('on'));
+  dot.classList.add('on');
+  document.documentElement.style.setProperty('--t',c1);
+  document.documentElement.style.setProperty('--t2',c2);
+  document.documentElement.style.setProperty('--gl',c1+'66');
+}
+
+// ═══════════════════════════════
+//  METRONOME — Web Audio API
+// ═══════════════════════════════
+let actx=null,bpm=120,playing=false,beatIv=null,curBeat=0,bpb=4;
+let tapTimes=[],pendDir=1;
+const TEMPO_NAMES=[{n:'Largo',a:40,b:60},{n:'Adagio',a:60,b:72},{n:'Andante',a:72,b:96},{n:'Moderato',a:96,b:120},{n:'Allegro',a:120,b:168},{n:'Presto',a:168,b:200},{n:'Prestissimo',a:200,b:300}];
+
+function getActx(){
+  if(!actx) actx=new(window.AudioContext||window.webkitAudioContext)();
+  if(actx.state==='suspended') actx.resume();
+  return actx;
+}
+function click(accent){
+  const ctx=getActx();
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.connect(g);g.connect(ctx.destination);
+  o.frequency.value=accent?1200:820;o.type='sine';
+  g.gain.setValueAtTime(accent?.65:.38,ctx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.07);
+  o.start(ctx.currentTime);o.stop(ctx.currentTime+.07);
+}
+function buildBeats(){
+  const r=document.getElementById('beatsRow');r.innerHTML='';
+  for(let i=0;i<bpb;i++){const d=document.createElement('div');d.className='beat-dot'+(i===0?' accent':'');r.appendChild(d);}
+}
+function startBeat(){
+  beatIv=setInterval(()=>{
+    curBeat=(curBeat+1)%bpb;
+    document.querySelectorAll('#beatsRow .beat-dot').forEach((d,i)=>d.classList.toggle('active',i===curBeat));
+    click(curBeat===0);
+    pendDir*=-1;
+    const arm=document.getElementById('pendArm');
+    if(arm) arm.style.transform=`rotate(${pendDir*30}deg)`;
+  },60000/bpm);
+}
+function updateBpm(){
+  document.getElementById('bpmNum').textContent=bpm;
+  const name=TEMPO_NAMES.find(t=>bpm>=t.a&&bpm<t.b)?.n||'Prestissimo';
+  document.getElementById('bpmName').textContent=name;
+  const pct=Math.round((bpm-40)/(220-40)*100);
+  document.getElementById('bpmFill').style.width=pct+'%';
+  document.getElementById('bpmThumb').style.left='calc('+pct+'% - 9px)';
+  document.querySelectorAll('.tt-row').forEach(r=>r.classList.toggle('act',r.querySelector('span')?.textContent===name));
+  if(playing){clearInterval(beatIv);startBeat();}
+}
+function changeBpm(d){bpm=Math.max(40,Math.min(220,bpm+d));updateBpm();}
+function sliderClick(e){
+  const rect=e.currentTarget.getBoundingClientRect();
+  const pct=Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width));
+  bpm=Math.round(40+pct*(220-40));updateBpm();
+}
+function setTs(n,btn){bpb=n;document.querySelectorAll('.ts-btn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');buildBeats();curBeat=0;}
+function togglePlay(){
+  playing=!playing;
+  const btn=document.getElementById('playBtn');
+  btn.textContent=playing?'⏸':'▶';btn.classList.toggle('playing',playing);
+  if(playing){curBeat=-1;startBeat();}
+  else{clearInterval(beatIv);document.querySelectorAll('#beatsRow .beat-dot').forEach(d=>d.classList.remove('active'));const a=document.getElementById('pendArm');if(a)a.style.transform='rotate(0)';}
+}
+let tlast=0;
+function tapTempo(){
+  const now=Date.now();
+  if(now-tlast>2000) tapTimes=[];
+  tapTimes.push(now);tlast=now;
+  if(tapTimes.length>1){
+    let avg=0;for(let i=1;i<tapTimes.length;i++)avg+=tapTimes[i]-tapTimes[i-1];
+    avg/=(tapTimes.length-1);
+    bpm=Math.round(Math.max(40,Math.min(220,60000/avg)));
+    updateBpm();
+  }
+  const btn=document.getElementById('tapBtn');
+  btn.textContent=tapTimes.length>1?`👆 ${bpm} BPM`:'👆 Tekrar bas...';
+  clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.textContent='👆 Tap Tempo';},2500);
+}
+buildBeats();
+
+// ═══════════════════════════════
+//  TUNER — Mikrofon + Pitch
+// ═══════════════════════════════
+const INSTS={
+  guitar:{strings:[{n:'E',lbl:'Mi₂',f:82.4},{n:'A',lbl:'La₂',f:110},{n:'D',lbl:'Re₃',f:146.8},{n:'G',lbl:'Sol₃',f:196},{n:'B',lbl:'Si₃',f:246.9},{n:'e',lbl:'Mi₄',f:329.6}]},
+  bass:{strings:[{n:'E',lbl:'Mi₁',f:41.2},{n:'A',lbl:'La₁',f:55},{n:'D',lbl:'Re₂',f:73.4},{n:'G',lbl:'Sol₂',f:98}]},
+  baglama:{strings:[{n:'G',lbl:'Sol₂',f:98},{n:'C',lbl:'Do₃',f:130.8},{n:'F',lbl:'Fa₃',f:174.6},{n:'B♭',lbl:'Si♭₂',f:116.5},{n:'E♭',lbl:'Mi♭₃',f:155.6},{n:'A♭',lbl:'La♭₃',f:207.7}]},
+  violin:{strings:[{n:'G',lbl:'Sol₃',f:196},{n:'D',lbl:'Re₄',f:293.7},{n:'A',lbl:'La₄',f:440},{n:'E',lbl:'Mi₅',f:659.3}]},
+};
+let curInst='guitar',tunerOn=false,mstream=null,tactx=null,tanalyser=null,tinterval=null;
+
+function setInst(id,btn){
+  curInst=id;
+  document.querySelectorAll('#sc-tuner .ts-btn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
+  buildStrings();
+}
+function buildStrings(){
+  const c=document.getElementById('strCards');c.innerHTML='';
+  INSTS[curInst].strings.forEach((s,i)=>{
+    const d=document.createElement('div');
+    d.className='str-card'+(i===0?' active':'');
+    d.innerHTML=`<div style="width:16px;font-size:13px;font-weight:800;color:var(--t);">${s.n}</div><div style="flex:1;font-size:12px;color:var(--tx);font-weight:600;">${s.lbl}</div><div style="font-size:10px;color:var(--mu);">${s.f} Hz</div><div class="str-bar-bg"><div class="str-bar" style="width:${12+i*12}%"></div></div>`;
+    d.onclick=()=>{document.querySelectorAll('.str-card').forEach(x=>x.classList.remove('active'));d.classList.add('active');};
+    c.appendChild(d);
+  });
+}
+function noteFromFreq(freq){
+  const notes=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+  const c0=16.35;
+  const h=Math.round(12*Math.log2(freq/c0));
+  const oct=Math.floor(h/12);
+  const n=notes[((h%12)+12)%12];
+  const ideal=c0*Math.pow(2,h/12);
+  const cents=Math.round(1200*Math.log2(freq/ideal));
+  return{note:n,octave:oct,cents};
+}
+async function toggleTuner(){
+  if(!tunerOn){
+    try{
+      mstream=await navigator.mediaDevices.getUserMedia({audio:true});
+      tactx=new(window.AudioContext||window.webkitAudioContext)();
+      const src=tactx.createMediaStreamSource(mstream);
+      tanalyser=tactx.createAnalyser();tanalyser.fftSize=4096;
+      src.connect(tanalyser);
+      tunerOn=true;
+      document.getElementById('micBtn').classList.add('listening');
+      document.getElementById('micHint').textContent='Dinleniyor... 🎵';
+      document.getElementById('micHint').style.color='var(--ok)';
+      tinterval=setInterval(detectPitch,80);
+    }catch(e){
+      document.getElementById('micHint').textContent='Mikrofon izni gerekli ⚠️';
+      document.getElementById('tCents').textContent='İzin verilmedi';
+      document.getElementById('tCents').style.color='var(--dn)';
+    }
+  } else {
+    tunerOn=false;clearInterval(tinterval);
+    if(mstream) mstream.getTracks().forEach(t=>t.stop());
+    if(tactx) tactx.close();
+    document.getElementById('micBtn').classList.remove('listening');
+    document.getElementById('micHint').textContent='Başlamak için mikrofona bas';
+    document.getElementById('micHint').style.color='';
+    document.getElementById('tNote').textContent='—';
+    document.getElementById('tFreq').textContent='— Hz';
+    document.getElementById('tCents').textContent='Başlamak için 🎙️ bas';
+    document.getElementById('tCents').style.color='var(--mu)';
+    updateNeedle(0);updateTsbar(0);
+  }
+}
+function detectPitch(){
+  if(!tanalyser) return;
+  const buf=new Float32Array(tanalyser.fftSize);
+  tanalyser.getFloatTimeDomainData(buf);
+  const freq=autoCorr(buf,tactx.sampleRate);
+  if(freq<0){document.getElementById('tCents').textContent='Ses bekleniyor...';document.getElementById('tCents').style.color='var(--mu)';return;}
+  const{note,octave,cents}=noteFromFreq(freq);
+  document.getElementById('tNote').innerHTML=`${note}<span style="font-size:20px;color:var(--mu);vertical-align:super;">${octave}</span>`;
+  document.getElementById('tFreq').textContent=freq.toFixed(1)+' Hz';
+  if(Math.abs(cents)<=5){document.getElementById('tCents').textContent=`✓ Tam Akort (+${cents} cent)`;document.getElementById('tCents').style.color='var(--ok)';}
+  else if(cents<0){document.getElementById('tCents').textContent=`♭ Düşük (${cents} cent)`;document.getElementById('tCents').style.color='#38bdf8';}
+  else{document.getElementById('tCents').textContent=`♯ Yüksek (+${cents} cent)`;document.getElementById('tCents').style.color='var(--wn)';}
+  updateNeedle(cents);updateTsbar(cents);
+}
+function autoCorr(buf,sr){
+  let rms=0;buf.forEach(v=>{rms+=v*v;});rms=Math.sqrt(rms/buf.length);
+  if(rms<0.01) return -1;
+  let r1=0,r2=buf.length-1;
+  while(r1<buf.length&&buf[r1++]<0.2);
+  while(r2>0&&buf[r2--]<0.2);
+  const b2=buf.slice(r1,r2);
+  const c=new Float32Array(b2.length);
+  for(let i=0;i<b2.length;i++) for(let j=0;j<b2.length-i;j++) c[i]+=b2[j]*b2[j+i];
+  let d=0;while(d<c.length-1&&c[d]>c[d+1])d++;
+  let mx=-1,mp=-1;
+  for(let i=d;i<b2.length;i++) if(c[i]>mx){mx=c[i];mp=i;}
+  if(mp<1||mp>=c.length-1) return -1;
+  let T0=mp;
+  const x1=c[T0-1],x2=c[T0],x3=c[T0+1];
+  const a=(x1+x3-2*x2)/2,b2v=(x3-x1)/2;
+  if(a) T0-=b2v/(2*a);
+  return sr/T0;
+}
+function updateNeedle(cents){
+  document.getElementById('needle').setAttribute('transform',`rotate(${Math.max(-60,Math.min(60,cents*1.2))} 110 105)`);
+}
+function updateTsbar(cents){
+  const f=document.getElementById('tsbF');
+  const pct=Math.max(2,Math.min(98,50+cents/50*48));
+  f.style.left=`calc(${pct}% - 3px)`;
+  f.style.background=Math.abs(cents)<=5?'var(--ok)':cents<0?'#38bdf8':'var(--wn)';
+}
+buildStrings();
+
+// ═══════════════════════════════
+//  EXERCISES
+// ═══════════════════════════════
+let exRunning=false,exIv=null,exSec=0,exBpm=80,activeExCard=null;
+function openEx(card,title,notation,defaultBpm){
+  if(activeExCard) activeExCard.classList.remove('active-ex');
+  activeExCard=card;card.classList.add('active-ex');
+  exBpm=defaultBpm;
+  document.getElementById('exPanelTitle').textContent='▶ '+title;
+  document.getElementById('exNotation').textContent=notation;
+  document.getElementById('exBpmVal').textContent=exBpm;
+  document.getElementById('exTimer').textContent='00:00';
+  document.getElementById('exPanel').style.display='block';
+  if(exRunning) stopEx();
+  document.getElementById('exStartBtn').textContent='▶ Başla';
+  document.getElementById('exStartBtn').classList.remove('stop');
+  // scroll to top
+  const sc=document.querySelector('#sc-exercises>div:nth-child(2)');if(sc)sc.scrollTop=0;
+}
+function exBpmChange(d){exBpm=Math.max(40,Math.min(220,exBpm+d));document.getElementById('exBpmVal').textContent=exBpm;}
+function toggleEx(){exRunning?stopEx():startEx();}
+function startEx(){
+  exRunning=true;exSec=0;
+  document.getElementById('exStartBtn').textContent='⏹ Durdur';
+  document.getElementById('exStartBtn').classList.add('stop');
+  exIv=setInterval(()=>{exSec++;const m=String(Math.floor(exSec/60)).padStart(2,'0'),s=String(exSec%60).padStart(2,'0');document.getElementById('exTimer').textContent=m+':'+s;},1000);
+}
+function stopEx(){
+  exRunning=false;clearInterval(exIv);
+  document.getElementById('exStartBtn').textContent='▶ Tekrar Başla';
+  document.getElementById('exStartBtn').classList.remove('stop');
+}
+
+// ═══════════════════════════════
+//  AI COACH
+// ═══════════════════════════════
+const COACH_R={
+  'Hüseyni makamını açıkla':'Hüseyni, La üzerinden inşa edilir ve doğal mi bemolü içerir 🪕 Hüzünlü ama güçlü karakteriyle Türk müziğinin en önemli makamlarından biridir. Birçok türküde karşılaşırsın!',
+  'Günlük pratik rutini öner':'30 dakika için: 5dk ısınma → 10dk gam → 10dk akor/teknik → 5dk repertuvar 🎸 Tutarlılık uzun seanslardan çok daha etkili!',
+  'Barmak nasıl yapılır?':'İşaret parmağını tüm teller boyunca bastır. Parmak kemiğinin üst kısmını kullan, başparmağı arkada düşük tut 🎸 Önce 2 telli mini barmakla başla, sabır gerektirir!',
+  'Nota okumayı nasıl öğrenirim?':'Önce notaları (Do-Re-Mi) ezberle, piyano klavyesiyle eşleştir 📝 Günde 15 dakika yeterli. Piyano başlamak için idealdir çünkü her şey görsel olarak bellidir.',
+};
+const DEFR=['Harika soru! 🎵 Düzenli pratik ve sabır müzikte en önemli şeylerdir. Spesifik bir konuda yardım istersen sorabilirsin.','Do majör gamıyla başla ve her gün tekrar et 🎸 Küçük hedefler büyük sonuçlar doğurur!','Türk müziği bu konuda çok zengin! Makamları öğrenmek için önce Rast makamına bak 🪕'];
+function sendCoach(txt){
+  const inp=document.getElementById('coachInp');
+  const msg=txt||inp.value.trim();if(!msg) return;
+  inp.value='';
+  document.getElementById('coachSug').style.display='none';
+  const msgs=document.getElementById('coachMsgs');
+  const now=new Date().toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+  msgs.innerHTML+=`<div class="msg-row user"><div class="msg-avc user">A</div><div><div class="bubble user">${msg}</div><div style="font-size:7px;color:var(--mu);margin-top:3px;text-align:right;">${now}</div></div></div>`;
+  msgs.scrollTop=msgs.scrollHeight;
+  setTimeout(()=>{
+    const r=COACH_R[msg]||DEFR[Math.floor(Math.random()*DEFR.length)];
+    msgs.innerHTML+=`<div class="msg-row"><div class="msg-avc ai">🎼</div><div><div style="font-size:7px;font-weight:700;color:var(--t);letter-spacing:.5px;margin-bottom:3px;">MAESTRO</div><div class="bubble ai">${r}</div><div style="font-size:7px;color:var(--mu);margin-top:3px;">${now}</div></div></div>`;
+    msgs.scrollTop=msgs.scrollHeight;
+  },700+Math.random()*500);
+}
+
+// ═══════════════════════════════
+//  BADGES
+// ═══════════════════════════════
+const BDGS=[
+  {id:'first_session',n:'İlk Adım',e:'🎵',tc:'#cd7f32',tg:'rgba(205,127,50,.35)',tl:'Bronz',earned:true},
+  {id:'practice_1h',n:'Saatlik',e:'⏱',tc:'#cd7f32',tg:'rgba(205,127,50,.35)',tl:'Bronz',earned:true},
+  {id:'streak_3',n:'Üç Gün',e:'🔥',tc:'#cd7f32',tg:'rgba(205,127,50,.35)',tl:'Bronz',earned:true},
+  {id:'streak_7',n:'Haftalık Ateş',e:'🔥🔥',tc:'#c0c0c0',tg:'rgba(192,192,192,.35)',tl:'Gümüş',earned:true},
+  {id:'first_post',n:'İlk Gönderi',e:'📸',tc:'#cd7f32',tg:'rgba(205,127,50,.35)',tl:'Bronz',earned:true},
+  {id:'followers_10',n:'İlk Hayranlar',e:'👥',tc:'#cd7f32',tg:'rgba(205,127,50,.35)',tl:'Bronz',earned:true},
+  {id:'practice_10h',n:'Azimli',e:'🎯',tc:'#c0c0c0',tg:'rgba(192,192,192,.35)',tl:'Gümüş',earned:false},
+  {id:'posts_10',n:'Aktif',e:'📱',tc:'#c0c0c0',tg:'rgba(192,192,192,.35)',tl:'Gümüş',earned:false},
+  {id:'streak_30',n:'Aylık Alev',e:'🌋',tc:'#ffd700',tg:'rgba(255,215,0,.45)',tl:'Altın',earned:false},
+  {id:'practice_50h',n:'Usta',e:'🏅',tc:'#ffd700',tg:'rgba(255,215,0,.45)',tl:'Altın',earned:false},
+  {id:'ai_coach_10',n:'AI Öğrencisi',e:'🤖',tc:'#c0c0c0',tg:'rgba(192,192,192,.35)',tl:'Gümüş',earned:false},
+  {id:'streak_100',n:'Efsane',e:'⚡',tc:'#b9f2ff',tg:'rgba(185,242,255,.5)',tl:'Elmas',earned:false},
+  {id:'early_adopter',n:'Öncü',e:'🚀',tc:'#ffd700',tg:'rgba(255,215,0,.45)',tl:'Altın',earned:false},
+  {id:'verified_inst',n:'Eğitmen',e:'🏆',tc:'#e5e4e2',tg:'rgba(229,228,226,.4)',tl:'Platin',earned:false},
+];
+let totalXp=450,earnedSet=new Set(BDGS.filter(b=>b.earned).map(b=>b.id));
+function buildBadgeGrid(){
+  const g=document.getElementById('bdgGrid');g.innerHTML='';
+  BDGS.forEach(b=>{
+    const isE=earnedSet.has(b.id);
+    const el=document.createElement('div');
+    el.className='bdg-item'+(isE?' earned':'');
+    if(isE){el.style.setProperty('--tier-glow',b.tg);el.style.borderColor=b.tc+'66';el.style.background=b.tc+'10';}
+    el.innerHTML=`<div class="bdg-chk">✓</div><div style="font-size:24px;opacity:${isE?1:.2};">${b.e}</div><div style="font-size:8px;font-weight:700;text-align:center;line-height:1.3;color:${isE?'var(--tx)':'var(--mu)'};">${b.n}</div><div style="font-size:6px;font-weight:800;padding:2px 5px;border-radius:4px;background:${b.tc}22;color:${b.tc};">${b.tl}</div>`;
+    el.onclick=()=>{if(!isE){earnedSet.add(b.id);totalXp+={Bronz:75,Gümüş:200,Altın:600,Platin:1500,Elmas:3000}[b.tl]||100;buildBadgeGrid();updateXpBar();}};
+    g.appendChild(el);
+  });
+  const cnt=earnedSet.size;
+  document.getElementById('bdgCount').textContent=cnt+'/'+BDGS.length;
+  document.getElementById('bdgCnt').textContent=cnt;
+}
+function updateXpBar(){
+  let lv=1,cum=0;
+  while(true){const n=Math.floor(100*Math.pow(1.35,lv-1));if(cum+n>totalXp)break;cum+=n;lv++;}
+  const need=Math.floor(100*Math.pow(1.35,lv-1)),cur=totalXp-cum,pct=Math.min(100,Math.round(cur/need*100));
+  document.getElementById('bdgLv').textContent=lv;
+  document.getElementById('bdgXpC').textContent=cur+' XP';
+  document.getElementById('bdgXpN').textContent=need+' XP';
+  document.getElementById('bdgXpBar').style.width=pct+'%';
+  document.getElementById('bdgXpTot').textContent='Toplam: '+totalXp.toLocaleString('tr-TR')+' XP';
+}
+function switchBdgTab(t){
+  document.getElementById('bi-b').className='bitab'+(t==='b'?' on':'');
+  document.getElementById('bi-lb').className='bitab'+(t==='lb'?' on':'');
+  const body=document.getElementById('bdgBody');
+  if(t==='b'){buildBadgeGrid();updateXpBar();}
+  else{
+    const LB=[{n:'Elif K.',xp:2340,lv:8,c:'#14b8a6',ic:'🎸'},{n:'Mert A.',xp:1890,lv:7,c:'#38bdf8',ic:'🎹'},{n:'Sen',xp:totalXp,lv:4,c:'#2dd4bf',ic:'👤',me:true},{n:'Seda B.',xp:390,lv:4,c:'#a855f7',ic:'🪕'},{n:'Can T.',xp:280,lv:3,c:'#f59e0b',ic:'🎻'}];
+    LB.sort((a,b)=>b.xp-a.xp);
+    body.innerHTML=`<div style="background:rgba(45,212,191,.06);border:1px solid rgba(45,212,191,.16);border-radius:12px;padding:11px;text-align:center;margin-bottom:10px;"><div style="font-size:7px;font-weight:700;letter-spacing:1.5px;color:var(--mu);text-transform:uppercase;margin-bottom:3px;">SIRALAMAM</div><div style="font-size:22px;font-weight:800;color:var(--t);">${totalXp.toLocaleString('tr-TR')} XP</div><div style="font-size:10px;color:var(--mu);margin-top:2px;">Seviye 4</div></div>`+
+    LB.map((e,i)=>{const r=i+1,m=r===1?'🥇':r===2?'🥈':r===3?'🥉':r+'.';return`<div class="lb-row${e.me?' me':''}"><div style="width:24px;text-align:center;font-size:13px;font-weight:700;color:${r<=3?'#ffd700':'var(--mu)'};">${m}</div><div style="width:30px;height:30px;border-radius:15px;background:${e.c}22;color:${e.c};display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;">${e.ic}</div><div style="flex:1;"><div style="font-size:11px;font-weight:700;color:var(--tx);">${e.n}${e.me?' (Sen)':''}</div><div style="font-size:8px;color:var(--mu);">Seviye ${e.lv}</div></div><div style="font-size:12px;font-weight:800;color:var(--t);">${e.xp.toLocaleString('tr-TR')}<span style="font-size:9px;color:var(--mu);font-weight:400;"> XP</span></div></div>`;}).join('');
+  }
+}
+buildBadgeGrid();
+
+// ═══ FEED TABS — Radar (Özellik 4) ═══
+function switchFeedTab(t){
+  ['akis','radar'].forEach(x=>{
+    document.getElementById('ft-'+x).className='ptab'+(x===t?' on':'');
+    document.getElementById('feed-'+x).style.display=x===t?'block':'none';
+  });
+}
+function likePost(btn){btn.classList.toggle('liked');progressQuest('like');}
+function openRadarForm(){document.getElementById('radarModal').style.display='flex';}
+function closeRadarForm(){document.getElementById('radarModal').style.display='none';}
+function rftToggle(btn){btn.closest('div').querySelectorAll('.ts-btn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');}
+
+// ═══ EAR TRAINING (Özellik 1) ═══
+const ET={
+  nota:{items:['C4','D4','E4','F4','G4','A4','B4'],labels:{C4:'Do',D4:'Re',E4:'Mi',F4:'Fa',G4:'Sol',A4:'La',B4:'Si'},freqs:{C4:261.6,D4:293.7,E4:329.6,F4:349.2,G4:392,A4:440,B4:493.9},q:'Bu notayı tanı 🎵',
+    play(item,ctx){const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=this.freqs[item];o.type='sine';g.gain.setValueAtTime(.5,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+1.2);o.start();o.stop(ctx.currentTime+1.3);}},
+  akor:{items:['C','Am','G','Em','F','Dm'],labels:{C:'C Majör',Am:'A Minör',G:'G Majör',Em:'E Minör',F:'F Majör',Dm:'D Minör'},
+    freqs:{C:[261.6,329.6,392],Am:[220,261.6,329.6],G:[196,246.9,293.7],Em:[164.8,196,246.9],F:[174.6,220,261.6],Dm:[146.8,174.6,220]},q:'Bu akoru tanı 🎸',
+    play(item,ctx){this.freqs[item].forEach((f,i)=>{const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(0,ctx.currentTime+i*.05);g.gain.linearRampToValueAtTime(.2,ctx.currentTime+i*.05+.06);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+1.4);o.start();o.stop(ctx.currentTime+1.5);});}
+  }
+};
+let etMode='nota',etCur=null,etAnswered=false,etSc=0,etCor=0,etWrg=0;
+function etSetMode(m){etMode=m;['nota','akor'].forEach(x=>document.getElementById('et-'+x).className='ptab'+(x===m?' on':''));etNext();}
+function etNext(){
+  etAnswered=false;document.getElementById('etNextBtn').style.display='none';
+  document.getElementById('etFeedback').textContent='Butona bas, sesi dinle ve tahmin et!';document.getElementById('etFeedback').style.color='var(--mu)';
+  const mode=ET[etMode];document.getElementById('etQuestion').textContent=mode.q;
+  etCur=mode.items[Math.floor(Math.random()*mode.items.length)];
+  const choices=[etCur,...mode.items.filter(i=>i!==etCur).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);
+  const c=document.getElementById('etChoices');c.innerHTML='';
+  choices.forEach(ch=>{const btn=document.createElement('button');btn.className='et-choice';btn.textContent=mode.labels[ch];btn.onclick=()=>etAnswer(ch,btn);c.appendChild(btn);});
+  document.getElementById('etPlayLabel').textContent='Oynat';document.getElementById('etPlayBtn').classList.remove('playing');
+}
+function etPlay(){
+  if(!etCur)return;const ctx=getActx();
+  document.getElementById('etPlayBtn').classList.add('playing');document.getElementById('etPlayLabel').textContent='Çalıyor...';
+  ET[etMode].play(etCur,ctx);
+  setTimeout(()=>{document.getElementById('etPlayBtn').classList.remove('playing');document.getElementById('etPlayLabel').textContent='Tekrar';},1500);
+}
+function etAnswer(choice,btn){
+  if(etAnswered)return;etAnswered=true;
+  document.querySelectorAll('.et-choice').forEach(b=>b.disabled=true);
+  const ok=choice===etCur;btn.classList.add(ok?'correct':'wrong');
+  if(!ok) document.querySelectorAll('.et-choice').forEach(b=>{if(b.textContent===ET[etMode].labels[etCur])b.classList.add('correct');});
+  if(ok){etCor++;etSc+=20;totalXp+=20;document.getElementById('etFeedback').textContent='✓ Doğru! +20 XP 🎉';document.getElementById('etFeedback').style.color='var(--ok)';updateXpBar();}
+  else{etWrg++;document.getElementById('etFeedback').textContent='✗ Yanlış! Doğrusu: '+ET[etMode].labels[etCur];document.getElementById('etFeedback').style.color='var(--dn)';}
+  document.getElementById('etScore').textContent=etSc;document.getElementById('etCorrect').textContent=etCor;document.getElementById('etWrong').textContent=etWrg;
+  document.getElementById('etNextBtn').style.display='block';
+}
+etNext();
+
+// ═══ DAILY QUESTS (Özellik 2) ═══
+let dailyQuests={
+  metro:   {title:'Metronom Kullan',desc:'5 dk metronom çalıştır',       icon:'🎵',cur:0,max:5,xp:50,done:false,unit:'dk'},
+  aicoach: {title:"AI Koç'a Sor",  desc:"AI Koç'a bir soru sor",         icon:'🤖',cur:0,max:1,xp:30,done:false,unit:'soru'},
+  like:    {title:'Gönderi Beğen', desc:"Feed'den bir gönderi beğen",    icon:'❤️',cur:0,max:1,xp:20,done:false,unit:'beğeni'},
+};
+function renderQuests(){
+  const list=document.getElementById('questList');if(!list)return;list.innerHTML='';
+  const done=Object.values(dailyQuests).filter(q=>q.done).length,total=Object.keys(dailyQuests).length;
+  const st=document.getElementById('questSummaryTxt');if(st)st.textContent=`${done} / ${total} tamamlandı`;
+  const ob=document.getElementById('questOverallBar');if(ob)ob.style.width=(done/total*100)+'%';
+  const hql=document.getElementById('homeQuestList');if(hql)hql.innerHTML='';
+  Object.entries(dailyQuests).forEach(([k,q])=>{
+    const pct=Math.min(100,Math.round(q.cur/q.max*100));
+    const c=document.createElement('div');c.className='quest-card'+(q.done?' done':'');
+    c.innerHTML=`<div style="display:flex;align-items:flex-start;gap:10px;"><div style="font-size:22px;flex-shrink:0;">${q.icon}</div><div style="flex:1;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px;"><div style="font-size:13px;font-weight:700;color:var(--tx);">${q.title}</div><div class="quest-xp">+${q.xp} XP</div></div><div style="font-size:10px;color:var(--mu);margin-bottom:8px;">${q.desc}</div><div style="display:flex;align-items:center;gap:8px;"><div style="flex:1;height:5px;background:var(--c2);border-radius:3px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${q.done?'var(--ok)':'linear-gradient(90deg,var(--t),var(--t2))'};border-radius:3px;transition:width .4s;"></div></div><div style="font-size:9px;font-weight:700;color:${q.done?'var(--ok)':'var(--mu)'};">${q.cur}/${q.max}</div>${q.done?'<div class="quest-check">✓</div>':'<div class="quest-circle"></div>'}</div></div></div>`;
+    list.appendChild(c);
+    if(hql){const m=document.createElement('div');m.style.cssText=`display:flex;align-items:center;gap:8px;background:var(--c);border:1px solid ${q.done?'rgba(34,197,94,.3)':'var(--b)'};border-radius:12px;padding:8px 11px;`;m.innerHTML=`<span style="font-size:16px;">${q.icon}</span><div style="flex:1;"><div style="font-size:11px;font-weight:700;color:var(--tx);">${q.title}</div><div style="height:3px;background:var(--c2);border-radius:2px;margin-top:4px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${q.done?'var(--ok)':'var(--t)'};border-radius:2px;"></div></div></div><div style="font-size:9px;font-weight:700;color:${q.done?'var(--ok)':'var(--mu)'};">${q.done?'✓':'+'+q.xp+' XP'}</div>`;hql.appendChild(m);}
+  });
+}
+function progressQuest(type){const q=dailyQuests[type];if(!q||q.done)return;q.cur=Math.min(q.max,q.cur+1);if(q.cur>=q.max){q.done=true;totalXp+=q.xp;updateXpBar();}renderQuests();}
+// Patch metronome for quest tracking
+const _oTP=togglePlay;window.togglePlay=function(){_oTP();if(playing){clearInterval(window._mqIv);window._mqIv=setInterval(()=>{if(playing)progressQuest('metro');},15000);}else clearInterval(window._mqIv);};
+// Patch sendCoach for quest tracking
+const _oSC=sendCoach;window.sendCoach=function(txt){_oSC(txt);progressQuest('aicoach');};
+renderQuests();
+
+// ═══════════════════════════════
+//  PRACTICE TRACKER
+// ═══════════════════════════════
+
+// — State —
+let prSessions = [
+  // Pre-populate with demo data so charts look good
+  {date:'2026-02-24',inst:'🎸',instName:'Gitar',   mins:35},
+  {date:'2026-02-25',inst:'🎸',instName:'Gitar',   mins:20},
+  {date:'2026-02-26',inst:'🎹',instName:'Piyano',  mins:45},
+  {date:'2026-02-27',inst:'🪕',instName:'Bağlama', mins:15},
+  {date:'2026-02-28',inst:'🎸',instName:'Gitar',   mins:50},
+  {date:'2026-03-01',inst:'🎻',instName:'Keman',   mins:30},
+];
+let prRunning=false, prElapsed=0, prInterval=null;
+let prInstIcon='🎸', prInstName='Gitar';
+let prGoalMins=30;
+let prManH=0, prManM=0;
+let prPeriod='week';
+
+function prToday(){return new Date().toISOString().slice(0,10);}
+
+function prSetInst(icon,name,btn){
+  prInstIcon=icon; prInstName=name;
+  document.querySelectorAll('#prInstBtns .ts-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('prInstLabel').textContent=icon+' '+name;
+}
+
+// — Timer —
+function prToggle(){
+  prRunning=!prRunning;
+  const btn=document.getElementById('prPlayBtn');
+  const sc=document.getElementById('sc-practice');
+  if(prRunning){
+    btn.textContent='⏸';
+    sc.classList.add('pr-running');
+    document.getElementById('prSaveBtn').style.display='block';
+    prInterval=setInterval(()=>{
+      prElapsed++;
+      prUpdateDisplay();
+      prUpdateGoalBar();
+    },1000);
+  } else {
+    btn.textContent='▶';
+    sc.classList.remove('pr-running');
+    clearInterval(prInterval);
+  }
+}
+
+function prReset(){
+  prRunning=false; prElapsed=0;
+  clearInterval(prInterval);
+  document.getElementById('prPlayBtn').textContent='▶';
+  document.getElementById('prSaveBtn').style.display='none';
+  document.getElementById('sc-practice').classList.remove('pr-running');
+  prUpdateDisplay(); prUpdateGoalBar();
+}
+
+function prSave(){
+  if(prElapsed < 10) return;
+  const mins=Math.round(prElapsed/60);
+  if(mins < 1){alert('En az 1 dakika pratik yapmalısın!');return;}
+  prSessions.push({date:prToday(),inst:prInstIcon,instName:prInstName,mins});
+  prReset();
+  // Update stats tab
+  prRenderStats();
+  prRenderHomeWidget();
+  // XP bonus
+  totalXp += Math.floor(mins*0.5);
+  updateXpBar();
+  // Show quick toast
+  const fb=document.createElement('div');
+  fb.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:8px 18px;border-radius:20px;font-size:12px;font-weight:700;z-index:999;box-shadow:0 4px 14px rgba(34,197,94,.4);';
+  fb.textContent='✓ '+mins+' dk kaydedildi! +'+Math.floor(mins*0.5)+' XP';
+  document.body.appendChild(fb);
+  setTimeout(()=>fb.remove(),2200);
+}
+
+function prUpdateDisplay(){
+  const h=Math.floor(prElapsed/3600), m=Math.floor((prElapsed%3600)/60), s=prElapsed%60;
+  const disp = h>0
+    ? h+':'+(m+'').padStart(2,'0')+':'+(s+'').padStart(2,'0')
+    : (m+'').padStart(2,'0')+':'+(s+'').padStart(2,'0');
+  document.getElementById('prDisplay').textContent=disp;
+}
+
+function prUpdateGoalBar(){
+  const pct=Math.min(100, Math.round(prElapsed/60/prGoalMins*100));
+  document.getElementById('prGoalBar').style.width=pct+'%';
+}
+
+function prSetGoal(mins, btn){
+  prGoalMins=mins;
+  document.querySelectorAll('#pr-timer .ts-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('prGoalLabel').textContent = mins>=60 ? (mins/60)+' sa' : mins+' dk';
+  prUpdateGoalBar();
+}
+
+// — Manual entry —
+function prManualAdj(field, delta){
+  if(field==='h'){ prManH=Math.max(0,Math.min(12,prManH+delta)); document.getElementById('prManH').textContent=prManH; }
+  else { prManM=Math.max(0,Math.min(55,prManM+delta)); document.getElementById('prManM').textContent=prManM; }
+}
+function prManualSave(){
+  const mins=prManH*60+prManM;
+  if(mins<1){alert('En az 1 dakika gir!');return;}
+  prSessions.push({date:prToday(),inst:prInstIcon,instName:prInstName,mins});
+  prManH=0; prManM=0;
+  document.getElementById('prManH').textContent='0';
+  document.getElementById('prManM').textContent='0';
+  prRenderStats(); prRenderHomeWidget();
+  totalXp+=Math.floor(mins*0.5); updateXpBar();
+  const fb=document.createElement('div');
+  fb.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:var(--ok);color:#fff;padding:8px 18px;border-radius:20px;font-size:12px;font-weight:700;z-index:999;box-shadow:0 4px 14px rgba(34,197,94,.4);';
+  fb.textContent='✓ '+mins+' dk manuel eklendi!';
+  document.body.appendChild(fb);
+  setTimeout(()=>fb.remove(),2200);
+}
+
+// — Tab switch —
+function switchPracticeTab(t){
+  document.getElementById('prt-timer').className='ptab'+(t==='timer'?' on':'');
+  document.getElementById('prt-stats').className='ptab'+(t==='stats'?' on':'');
+  document.getElementById('pr-timer').style.display=t==='timer'?'block':'none';
+  document.getElementById('pr-stats').style.display=t==='stats'?'flex':'none';
+  if(t==='stats') prRenderStats();
+}
+
+// — Period switch —
+function prSetPeriod(p,btn){
+  prPeriod=p;
+  document.querySelectorAll('#prPeriodBtns .ts-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  prRenderBarChart();
+}
+
+// — Stats render —
+function prGetDateRange(){
+  const today=new Date();
+  if(prPeriod==='week'){
+    const days=[];
+    for(let i=6;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);days.push(d.toISOString().slice(0,10));}
+    return days;
+  } else {
+    const days=[];
+    for(let i=29;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);days.push(d.toISOString().slice(0,10));}
+    return days;
+  }
+}
+
+function prGetDayMins(date){
+  return prSessions.filter(s=>s.date===date).reduce((a,s)=>a+s.mins,0);
+}
+
+function prRenderBarChart(){
+  const chart=document.getElementById('prBarChart');
+  const labels=document.getElementById('prBarLabels');
+  if(!chart||!labels) return;
+  const days=prGetDateRange();
+  const vals=days.map(d=>prGetDayMins(d));
+  const maxV=Math.max(...vals,1);
+  const today=prToday();
+  const dayNames=prPeriod==='week'
+    ? ['Pzt','Sal','Çrş','Prş','Cum','Cmt','Paz']
+    : days.map((_,i)=>i%5===0?days[i].slice(5):'');
+  chart.innerHTML=''; labels.innerHTML='';
+  days.forEach((d,i)=>{
+    const v=vals[i], pct=Math.round(v/maxV*100);
+    const bar=document.createElement('div');
+    bar.className='pr-bar'+(d===today?' today':'');
+    bar.style.height=(pct||2)+'%';
+    bar.setAttribute('data-tip',(v||0)+' dk');
+    chart.appendChild(bar);
+    const lbl=document.createElement('div');
+    lbl.style.cssText='flex:1;text-align:center;font-size:7px;color:var(--mu);';
+    lbl.textContent=dayNames[i]||'';
+    if(d===today) lbl.style.color='var(--wn)';
+    labels.appendChild(lbl);
+  });
+}
+
+function prRenderInstChart(){
+  const c=document.getElementById('prInstChart'); if(!c) return;
+  const map={};
+  prSessions.forEach(s=>{ map[s.instName]=(map[s.instName]||0)+s.mins; });
+  const total=Object.values(map).reduce((a,b)=>a+b,1);
+  const colors={'Gitar':'var(--t)','Piyano':'#38bdf8','Bağlama':'#a855f7','Keman':'#fb923c','Davul':'#f43f5e'};
+  c.innerHTML='';
+  Object.entries(map).sort((a,b)=>b[1]-a[1]).forEach(([name,mins])=>{
+    const pct=(mins/total*100).toFixed(0);
+    const col=colors[name]||'var(--t)';
+    const row=document.createElement('div');
+    row.className='pr-inst-row';
+    row.innerHTML=`<div style="font-size:14px;width:22px;">${{'Gitar':'🎸','Piyano':'🎹','Bağlama':'🪕','Keman':'🎻','Davul':'🥁'}[name]||'🎵'}</div><div style="flex:1;"><div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span style="font-size:10px;font-weight:700;color:var(--tx);">${name}</span><span style="font-size:9px;color:var(--mu);">${mins} dk · %${pct}</span></div><div style="height:6px;background:var(--c2);border-radius:3px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${col};border-radius:3px;transition:width .5s;"></div></div></div>`;
+    c.appendChild(row);
+  });
+  if(!Object.keys(map).length) c.innerHTML='<div style="text-align:center;color:var(--mu);font-size:11px;padding:12px 0;">Henüz pratik kaydedilmedi</div>';
+}
+
+function prRenderHistory(){
+  const c=document.getElementById('prHistory'); if(!c) return;
+  c.innerHTML='';
+  const recent=[...prSessions].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8);
+  if(!recent.length){c.innerHTML='<div style="text-align:center;color:var(--mu);font-size:11px;padding:10px 0;">Henüz pratik yok</div>';return;}
+  recent.forEach(s=>{
+    const item=document.createElement('div'); item.className='pr-hist-item';
+    const dObj=new Date(s.date);
+    const dayStr=s.date===prToday()?'Bugün':dObj.toLocaleDateString('tr-TR',{day:'numeric',month:'short'});
+    item.innerHTML=`<div style="font-size:22px;">${s.inst}</div><div style="flex:1;"><div style="font-size:11px;font-weight:700;color:var(--tx);">${s.instName}</div><div style="font-size:9px;color:var(--mu);margin-top:1px;">${dayStr}</div></div><div style="text-align:right;"><div style="font-size:13px;font-weight:800;color:var(--t);">${s.mins>59?Math.floor(s.mins/60)+'s '+(s.mins%60>0?s.mins%60+'dk':''):s.mins+' dk'}</div></div>`;
+    c.appendChild(item);
+  });
+}
+
+function prRenderSummaryCards(){
+  const today=prToday();
+  const todayMins=prGetDayMins(today);
+  const weekDays=prGetDateRange();
+  const weekMins=weekDays.reduce((a,d)=>a+prGetDayMins(d),0);
+  // Streak: consecutive days with >0 practice
+  let streak=0;
+  const d=new Date();
+  while(true){
+    const ds=d.toISOString().slice(0,10);
+    if(prGetDayMins(ds)>0){streak++;d.setDate(d.getDate()-1);}
+    else break;
+    if(streak>365) break;
+  }
+  const totalMins=prSessions.reduce((a,s)=>a+s.mins,0);
+  const el=id=>document.getElementById(id);
+  if(el('statToday')) el('statToday').textContent=todayMins;
+  if(el('statWeek')) el('statWeek').textContent=weekMins;
+  if(el('statStreak')) el('statStreak').textContent=streak;
+  if(el('statTotal')) el('statTotal').textContent=(totalMins/60).toFixed(1);
+}
+
+function prRenderStats(){
+  prRenderSummaryCards();
+  prRenderBarChart();
+  prRenderInstChart();
+  prRenderHistory();
+  prRenderWeekGoal();
+}
+
+// — Home widget mini chart —
+function prRenderHomeWidget(){
+  const chart=document.getElementById('homePracticeChart'); if(!chart) return;
+  const days=[];
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d.toISOString().slice(0,10));}
+  const vals=days.map(d=>prGetDayMins(d));
+  const maxV=Math.max(...vals,1);
+  const today=prToday();
+  chart.innerHTML='';
+  days.forEach(d=>{
+    const v=prGetDayMins(d), pct=Math.round(v/maxV*100);
+    const bar=document.createElement('div');
+    bar.style.cssText=`flex:1;border-radius:3px 3px 0 0;min-height:2px;background:${d===today?'var(--wn)':'var(--t)'};opacity:${d===today?'1':'.6'};height:${(pct||3)}%;`;
+    chart.appendChild(bar);
+  });
+  const weekMins=vals.reduce((a,b)=>a+b,0);
+  const hw=document.getElementById('homePracticeTotal');
+  if(hw) hw.innerHTML=`Bu hafta: <span style="color:var(--t);font-weight:700;">${weekMins} dk</span>`;
+}
+
+// — Weekly goal render (timer tab + stats tab) —
+function prRenderWeekGoal(){
+  const days=[];
+  const today=new Date();
+  for(let i=6;i>=0;i--){const d=new Date(today);d.setDate(d.getDate()-i);days.push(d.toISOString().slice(0,10));}
+  const dayNames=['Pzt','Sal','Çrş','Prş','Cum','Cmt','Paz'];
+  const todayStr=prToday();
+  const weekTarget=prGoalMins*7;
+  const weekActual=days.reduce((a,d)=>a+prGetDayMins(d),0);
+  const pct=Math.min(100,Math.round(weekActual/weekTarget*100));
+
+  // Render dots for both timer and stats tabs
+  ['prWeekDots','statWeekDots'].forEach(id=>{
+    const c=document.getElementById(id); if(!c) return;
+    c.innerHTML='';
+    days.forEach((d,i)=>{
+      const mins=prGetDayMins(d);
+      const met=mins>=prGoalMins;
+      const isToday=d===todayStr;
+      const dot=document.createElement('div');
+      dot.style.cssText=`flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;`;
+      dot.innerHTML=`<div style="width:100%;height:28px;border-radius:6px;background:${met?'var(--ok)':isToday?'rgba(45,212,191,.25)':'var(--c2)'};border:1.5px solid ${met?'var(--ok)':isToday?'var(--t)':'var(--b)'};display:flex;align-items:center;justify-content:center;font-size:10px;transition:all .3s;">${met?'✓':isToday?'⏳':mins>0?'~':''}</div><div style="font-size:7px;color:${isToday?'var(--t)':'var(--mu)'};">${dayNames[i]}</div>`;
+      c.appendChild(dot);
+    });
+  });
+
+  // Update bars and labels
+  const setEl=(id,val)=>{const e=document.getElementById(id);if(e)e.textContent=val;};
+  const setStyle=(id,prop,val)=>{const e=document.getElementById(id);if(e)e.style[prop]=val;};
+
+  setEl('prWeekPct','%'+pct);
+  setEl('prWeekActual',weekActual+' dk');
+  setEl('prWeekTarget','Hedef: '+weekTarget+' dk');
+  setStyle('prWeekBar','width',pct+'%');
+  setStyle('prWeekBar','background',pct>=100?'linear-gradient(90deg,var(--ok),#16a34a)':'linear-gradient(90deg,var(--t),var(--t2))');
+
+  setEl('statWeekPct','%'+pct);
+  setEl('statWeekActual',weekActual+' dk tamamlandı');
+  setEl('statWeekTarget2','Hedef: '+weekTarget+' dk');
+  setStyle('statWeekBar','width',pct+'%');
+  setStyle('statWeekBar','background',pct>=100?'linear-gradient(90deg,var(--ok),#16a34a)':'linear-gradient(90deg,var(--t),var(--t2))');
+  // color the pct label
+  const pctEl=document.getElementById('statWeekPct');
+  if(pctEl) pctEl.style.color=pct>=100?'var(--ok)':pct>=70?'var(--wn)':'var(--t)';
+}
+
+// — Tool integration: launch metronome/tuner while timer keeps running —
+function prLaunchTool(tool){
+  const wasRunning=prRunning;
+  // Start timer if not already running
+  if(!prRunning && prElapsed===0){
+    prToggle();
+  } else if(!prRunning){
+    prToggle(); // resume
+  }
+  // Show active indicator
+  const activeDiv=document.getElementById('prToolActive');
+  const activeLbl=document.getElementById('prToolActiveLabel');
+  const toolNames={metro:'🎵 Metronom açık — zamanlayıcı çalışıyor',tuner:'🎸 Tuner açık — zamanlayıcı çalışıyor',exercises:'📚 Alıştırma açık — zamanlayıcı çalışıyor'};
+  if(activeDiv){activeDiv.style.display='flex';}
+  if(activeLbl){activeLbl.textContent=toolNames[tool]||'Zamanlayıcı çalışıyor...';}
+  // Navigate to the tool
+  go(tool,null);
+  // Add back-to-practice banner on that screen
+  setTimeout(()=>{
+    let banner=document.getElementById('prToolBanner');
+    if(!banner){
+      banner=document.createElement('div');
+      banner.id='prToolBanner';
+      banner.style.cssText='position:fixed;top:46px;left:50%;transform:translateX(-50%);width:290px;background:var(--c);border:1.5px solid var(--t);border-radius:14px;padding:9px 14px;display:flex;align-items:center;gap:10px;z-index:9000;box-shadow:0 4px 20px rgba(45,212,191,.2);';
+      banner.innerHTML=`<div style="width:8px;height:8px;border-radius:4px;background:var(--ok);animation:gpulse 1.2s ease-in-out infinite;flex-shrink:0;"></div><div style="flex:1;font-size:10px;color:var(--tx);">Pratik zamanlayıcı aktif: <span style="color:var(--t);font-weight:700;" id="prToolTimer">00:00</span></div><button onclick="prReturnFromTool()" style="padding:5px 10px;background:linear-gradient(135deg,var(--t),var(--t2));border:none;border-radius:9px;color:#fff;font-size:10px;font-weight:700;cursor:pointer;font-family:'DM Sans',sans-serif;">← Pratik</button>`;
+      document.body.appendChild(banner);
+    } else {
+      banner.style.display='flex';
+    }
+    // Update timer in banner
+    clearInterval(window._toolBannerIv);
+    window._toolBannerIv=setInterval(()=>{
+      const e=document.getElementById('prToolTimer');
+      if(e){const m=Math.floor(prElapsed/60),s=prElapsed%60;e.textContent=(m+'').padStart(2,'0')+':'+(s+'').padStart(2,'0');}
+    },1000);
+  },100);
+}
+
+function prReturnFromTool(){
+  const banner=document.getElementById('prToolBanner');
+  if(banner) banner.style.display='none';
+  clearInterval(window._toolBannerIv);
+  go('practice',null);
+  switchPracticeTab('timer');
+}
+
+// Update go() to init practice screen
+const _origGo=go;
+window.go=function(id,btn){
+  _origGo(id,btn);
+  if(id==='practice'){prRenderStats();prRenderHomeWidget();prRenderWeekGoal();}
+};
+
+// ═══════════════════════════════
+//  ONBOARDING
+// ═══════════════════════════════
+SCREENS.push('onboarding');
+
+let obStep=0;
+let obProfile={name:'',instruments:[],level:'',levelIcon:'',goalMins:60};
+
+function obStart(){obGoStep(0);}
+
+function obGoStep(n){
+  // Hide all steps
+  document.querySelectorAll('.ob-step').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.ob-dot').forEach((d,i)=>d.classList.toggle('on',i===n));
+  document.getElementById('ob-step'+n).classList.add('on');
+  obStep=n;
+}
+
+function obCheckStep0(){
+  const name=document.getElementById('obName').value.trim();
+  const hasInst=obProfile.instruments.length>0;
+  const btn=document.getElementById('obNext0');
+  const enabled=name.length>0&&hasInst;
+  btn.style.opacity=enabled?'1':'0.4';
+  btn.style.pointerEvents=enabled?'auto':'none';
+}
+
+function obToggleInst(card,name,icon){
+  card.classList.toggle('on');
+  if(card.classList.contains('on')){
+    obProfile.instruments.push({name,icon});
+  } else {
+    obProfile.instruments=obProfile.instruments.filter(i=>i.name!==name);
+  }
+  obCheckStep0();
+}
+
+function obSelectLevel(card,level,icon,desc){
+  document.querySelectorAll('.ob-level-card').forEach(c=>c.classList.remove('on'));
+  card.classList.add('on');
+  obProfile.level=level; obProfile.levelIcon=icon;
+  const btn=document.getElementById('obNext1');
+  btn.style.opacity='1'; btn.style.pointerEvents='auto';
+}
+
+function obSelectGoal(card,mins){
+  document.querySelectorAll('.ob-goal-card').forEach(c=>c.classList.remove('on'));
+  card.classList.add('on');
+  obProfile.goalMins=mins;
+  prGoalMins=mins;
+}
+
+function obFinish(){
+  // Save name
+  obProfile.name=document.getElementById('obName').value.trim()||'Müzisyen';
+
+  // Personalize home screen
+  const nameEl=document.getElementById('homeUserName');
+  if(nameEl) nameEl.textContent=obProfile.name;
+  const avEl=document.getElementById('homeAvatar');
+  if(avEl) avEl.textContent=obProfile.name.charAt(0).toUpperCase();
+
+  // Set first instrument as default for practice tracker
+  if(obProfile.instruments.length>0){
+    prInstIcon=obProfile.instruments[0].icon;
+    prInstName=obProfile.instruments[0].name;
+    const lbl=document.getElementById('prInstLabel');
+    if(lbl) lbl.textContent=prInstIcon+' '+prInstName;
+  }
+
+  // Set practice goal
+  prGoalMins=obProfile.goalMins;
+  const goalLbl=document.getElementById('prGoalLabel');
+  if(goalLbl) goalLbl.textContent=obProfile.goalMins>=60?(obProfile.goalMins/60)+' sa':obProfile.goalMins+' dk';
+
+  // Confetti burst
+  obConfetti();
+
+  // Go to home after short delay
+  setTimeout(()=>{
+    go('home',null);
+    // Show PWA install banner
+    setTimeout(showPwaBanner, 2000);
+  }, 900);
+}
+
+function obConfetti(){
+  const colors=['#2dd4bf','#14b8a6','#f59e0b','#22c55e','#38bdf8','#a855f7'];
+  for(let i=0;i<38;i++){
+    const el=document.createElement('div');
+    const size=Math.random()*8+4;
+    el.style.cssText=`position:fixed;width:${size}px;height:${size}px;border-radius:${Math.random()>.5?'50%':'2px'};background:${colors[Math.floor(Math.random()*colors.length)]};left:${Math.random()*100}%;top:${Math.random()*40+30}%;z-index:9999;pointer-events:none;opacity:1;transition:all ${.8+Math.random()*.8}s ease-out;transform:rotate(${Math.random()*360}deg);`;
+    document.body.appendChild(el);
+    requestAnimationFrame(()=>{
+      el.style.top=(parseFloat(el.style.top)+40+Math.random()*30)+'%';
+      el.style.opacity='0';
+      el.style.transform=`rotate(${Math.random()*720}deg) scale(0)`;
+    });
+    setTimeout(()=>el.remove(), 1800);
+  }
+}
+
+// ═══════════════════════════════
+//  PWA — Manifest + Install Banner
+// ═══════════════════════════════
+
+// Inject manifest dynamically
+(function(){
+  const manifest={
+    name:'YolSahne',short_name:'YolSahne',
+    description:'Müzisyenler için sosyal platform',
+    start_url:'/',display:'standalone',
+    orientation:'portrait',
+    theme_color:'#060e0e',background_color:'#060e0e',
+    icons:[{src:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%230d1e1e"/><text y=".9em" font-size="72" x="50%" text-anchor="middle">🎸</text></svg>',sizes:'192x192',type:'image/svg+xml'},{src:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="%230d1e1e"/><text y=".9em" font-size="72" x="50%" text-anchor="middle">🎸</text></svg>',sizes:'512x512',type:'image/svg+xml'}]
+  };
+  const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('link');
+  link.rel='manifest'; link.href=url;
+  document.head.appendChild(link);
+})();
+
+// PWA install banner
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault(); deferredPrompt=e;
+  showPwaBanner();
+});
+
+function showPwaBanner(){
+  let banner=document.getElementById('pwaBanner');
+  if(!banner){
+    banner=document.createElement('div');
+    banner.id='pwaBanner'; banner.className='pwa-banner';
+    banner.innerHTML=`
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <div style="width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,var(--t),var(--t2));display:flex;align-items:center;justify-content:center;font-size:20px;">🎸</div>
+          <div><div style="font-size:13px;font-weight:700;color:var(--tx);">YolSahne</div><div style="font-size:10px;color:var(--mu);">Ana ekrana ekle</div></div>
+        </div>
+        <button onclick="hidePwaBanner()" style="background:none;border:none;color:var(--mu);font-size:18px;cursor:pointer;padding:2px;">×</button>
+      </div>
+      <div style="font-size:11px;color:var(--mu);line-height:1.6;margin-bottom:12px;">Offline metronom, tuner ve daha fazlası için YolSahne'yi ana ekrana ekle.</div>
+      <div style="display:flex;gap:8px;">
+        <button onclick="installPwa()" style="flex:2;padding:11px;background:linear-gradient(135deg,var(--t),var(--t2));border:none;border-radius:12px;color:#fff;font-size:12px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;">📲 Ekle</button>
+        <button onclick="hidePwaBanner()" style="flex:1;padding:11px;background:var(--c2);border:1.5px solid var(--b);border-radius:12px;color:var(--mu);font-size:12px;font-weight:700;font-family:'DM Sans',sans-serif;cursor:pointer;">Daha sonra</button>
+      </div>`;
+    document.body.appendChild(banner);
+  }
+  banner.classList.add('show');
+}
+
+function hidePwaBanner(){
+  const b=document.getElementById('pwaBanner');
+  if(b) b.classList.remove('show');
+}
+
+async function installPwa(){
+  if(deferredPrompt){
+    deferredPrompt.prompt();
+    const {outcome}=await deferredPrompt.userChoice;
+    deferredPrompt=null;
+  }
+  hidePwaBanner();
+}
+</script>
+</body>
+</html>
